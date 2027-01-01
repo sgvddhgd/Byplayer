@@ -83,13 +83,14 @@
     position: fixed; bottom: 36px; left: 10px;
     font-size: 14px; user-select: none; z-index: 1000;
   }
-  #spectrum {
+  #speakerCanvas {
     position: fixed;
     top: 50%; left: 50%;
-    transform: translate(-50%, -50%) rotate(-90deg);
-    width: 1000px; height: 120px;
+    transform: translate(-50%, -50%);
+    width: min(360px, 72vw);
+    height: auto;
     pointer-events: none; z-index: 20;
-    background: transparent; border-radius: 8px;
+    background: transparent;
   }
   #fileInput {
     position: fixed; top: 10px; right: 10px; z-index: 100;
@@ -140,7 +141,7 @@
   </div>
   <canvas id="oscilloscope" width="200" height="200"></canvas>
   <canvas id="fullScreenParticleCanvas"></canvas>
-  <canvas id="spectrum"></canvas>
+  <canvas id="speakerCanvas" width="480" height="480"></canvas>
   <input type="file" id="fileInput" accept=".mp3,.wav,.m4a" />
   <button id="playBtn">▶ 播放音訊</button>
   <div id="volumeMeterContainer"><div id="volumeMeterBar"></div></div>
@@ -171,18 +172,14 @@
     let limiterEnabled = true;
     let gainValue = 1;
     const volumeBase = 0.1;
-    const spectrumCanvas = document.getElementById('spectrum');
-    const spectrumCtx = spectrumCanvas.getContext('2d');
-    spectrumCanvas.width = 1000;
-    spectrumCanvas.height = 120;
+    const speakerCanvas = document.getElementById('speakerCanvas');
+    const speakerCtx = speakerCanvas.getContext('2d');
+    let speakerDisplacement = 0;
     
     const oscilloscopeCanvas = document.getElementById('oscilloscope');
     const oscilloscopeCtx = oscilloscopeCanvas.getContext('2d');
     const oscilloscopeWidth = oscilloscopeCanvas.width;
     const oscilloscopeHeight = oscilloscopeCanvas.height;
-
-    let smoothedMaxFreq = 0;
-    const smoothingFactorFreq = 0.1;
 
     // 定義等化器頻段的參數 (中心頻率和增益)
     const eqParams = [
@@ -201,28 +198,102 @@
 
     image.onload = () => { imageLoaded = true; draw(); };
     
-    const numberImages = {};
-    const digits = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'hz'];
-    let imagesLoadedCount = 0;
-    let allImagesLoaded = false;
-    function loadImages() {
-      digits.forEach(digit => {
-        const img = new Image();
-        img.src = `${digit}.png`;
-        img.onload = () => {
-          imagesLoadedCount++;
-          if (imagesLoadedCount === digits.length) {
-            allImagesLoaded = true;
-          }
-        };
-        numberImages[`${digit}`] = img;
-      });
-    }
-    loadImages();
     function drawImageScaledCenter(ctx, img, w, h) {
       const scale = Math.min(w / img.width, h / img.height);
       const iw = img.width * scale, ih = img.height * scale;
       ctx.drawImage(img, (w - iw) / 2, (h - ih) / 2, iw, ih);
+    }
+
+    function drawSpeaker() {
+      const { width, height } = speakerCanvas;
+      const center = width / 2;
+      const radius = width * 0.44;
+      speakerCtx.clearRect(0, 0, width, height);
+
+      let targetDisplacement = 0;
+      if (dataArray?.length) {
+        const sampleCount = Math.min(32, dataArray.length);
+        let weightedSample = 0;
+        let totalWeight = 0;
+        for (let i = 0; i < sampleCount; i++) {
+          const weight = (i + 1) / sampleCount;
+          weightedSample += ((dataArray[dataArray.length - sampleCount + i] - 128) / 128) * weight;
+          totalWeight += weight;
+        }
+        targetDisplacement = Math.max(-1, Math.min(1, weightedSample / totalWeight * 5));
+      }
+      speakerDisplacement += (targetDisplacement - speakerDisplacement) * 0.45;
+
+      speakerCtx.save();
+      speakerCtx.translate(center, center);
+
+      const frameGradient = speakerCtx.createRadialGradient(-radius * 0.3, -radius * 0.4, radius * 0.08, 0, 0, radius);
+      frameGradient.addColorStop(0, '#555b60');
+      frameGradient.addColorStop(0.7, '#171a1d');
+      frameGradient.addColorStop(0.9, '#777d80');
+      frameGradient.addColorStop(1, '#101214');
+      speakerCtx.fillStyle = frameGradient;
+      speakerCtx.beginPath();
+      speakerCtx.arc(0, 0, radius, 0, Math.PI * 2);
+      speakerCtx.fill();
+
+      const surroundGradient = speakerCtx.createRadialGradient(0, 0, radius * 0.69, 0, 0, radius * 0.88);
+      surroundGradient.addColorStop(0, '#08090a');
+      surroundGradient.addColorStop(0.35, '#3e4346');
+      surroundGradient.addColorStop(0.65, '#111315');
+      surroundGradient.addColorStop(1, '#050606');
+      speakerCtx.fillStyle = surroundGradient;
+      speakerCtx.beginPath();
+      speakerCtx.arc(0, 0, radius * 0.88, 0, Math.PI * 2);
+      speakerCtx.fill();
+
+      for (let i = 0; i < 8; i++) {
+        const angle = i * Math.PI / 4;
+        const screwX = Math.cos(angle) * radius * 0.94;
+        const screwY = Math.sin(angle) * radius * 0.94;
+        speakerCtx.fillStyle = '#090a0b';
+        speakerCtx.beginPath();
+        speakerCtx.arc(screwX, screwY, radius * 0.027, 0, Math.PI * 2);
+        speakerCtx.fill();
+        speakerCtx.strokeStyle = '#8b9092';
+        speakerCtx.lineWidth = radius * 0.009;
+        speakerCtx.beginPath();
+        speakerCtx.moveTo(screwX - radius * 0.012, screwY);
+        speakerCtx.lineTo(screwX + radius * 0.012, screwY);
+        speakerCtx.stroke();
+      }
+
+      const coneScale = 1 + speakerDisplacement * 0.045;
+      const coneY = -speakerDisplacement * radius * 0.045;
+      speakerCtx.save();
+      speakerCtx.translate(0, coneY);
+      speakerCtx.scale(coneScale, coneScale);
+
+      const coneRadius = radius * 0.68;
+      const coneGradient = speakerCtx.createRadialGradient(-coneRadius * 0.28, -coneRadius * 0.38, coneRadius * 0.04, 0, 0, coneRadius);
+      coneGradient.addColorStop(0, '#777d80');
+      coneGradient.addColorStop(0.28, '#383d40');
+      coneGradient.addColorStop(0.78, '#111416');
+      coneGradient.addColorStop(1, '#050607');
+      speakerCtx.fillStyle = coneGradient;
+      speakerCtx.beginPath();
+      speakerCtx.arc(0, 0, coneRadius, 0, Math.PI * 2);
+      speakerCtx.fill();
+      speakerCtx.strokeStyle = '#9ba0a2';
+      speakerCtx.lineWidth = radius * 0.012;
+      speakerCtx.stroke();
+
+      const capRadius = radius * 0.19;
+      const capGradient = speakerCtx.createRadialGradient(-capRadius * 0.3, -capRadius * 0.4, capRadius * 0.04, 0, 0, capRadius);
+      capGradient.addColorStop(0, '#9ba0a2');
+      capGradient.addColorStop(0.35, '#454a4d');
+      capGradient.addColorStop(1, '#090a0b');
+      speakerCtx.fillStyle = capGradient;
+      speakerCtx.beginPath();
+      speakerCtx.arc(0, 0, capRadius, 0, Math.PI * 2);
+      speakerCtx.fill();
+      speakerCtx.restore();
+      speakerCtx.restore();
     }
 
     class Particle {
@@ -256,13 +327,15 @@
       requestAnimationFrame(draw);
       if (!imageLoaded) { imageCtx.clearRect(0, 0, width, height); return; }
 
+      if (analyser) analyser.getByteTimeDomainData(dataArray);
+      drawSpeaker();
+
       if (!analyserL || !analyserR) {
         imageCtx.clearRect(0, 0, width, height);
         drawImageScaledCenter(imageCtx, image, width, height);
         return;
       }
 
-      analyser.getByteTimeDomainData(dataArray);
       analyser_for_image.getByteTimeDomainData(dataArray_for_image);
       analyserL.getByteFrequencyData(freqArrayL);
       analyserR.getByteFrequencyData(freqArrayR);
@@ -352,89 +425,6 @@
       }
       imageCtx.globalAlpha = 1;
 
-      spectrumCtx.clearRect(0, 0, spectrumCanvas.width, spectrumCanvas.height);
-      const nyquist2 = audioCtx.sampleRate / 2;
-      const binsize2 = nyquist2 / freqArrayL.length;
-      const starthz = 0, endhz = 100;
-      const startbin = Math.floor(starthz / binsize2);
-      const endbin = Math.min(freqArrayL.length - 1, Math.floor(endhz / binsize2));
-      const totalbins = endbin - startbin;
-      const centerx = spectrumCanvas.width / 2;
-      const centery = spectrumCanvas.height / 2;
-
-      // 繪製左聲道 (上方)
-      spectrumCtx.beginPath();
-      if (freqArrayL) {
-        for (let i = 0; i <= totalbins; i++) {
-          const freqIndex = startbin + i;
-          const val = (freqArrayL[freqIndex] || 0) / 255 * 2;
-          const angle = (i / totalbins) * Math.PI;
-          const r = val * 25;
-          const x = centerx + r * Math.cos(angle);
-          const y = centery - r * Math.sin(angle);
-          if (i === 0) spectrumCtx.moveTo(x, y);
-          else spectrumCtx.lineTo(x, y);
-        }
-        spectrumCtx.lineTo(centerx, centery);
-      }
-      spectrumCtx.closePath();
-      spectrumCtx.fillStyle = 'rgba(255, 165, 0, 0.8)'; // 橙色
-      spectrumCtx.fill();
-
-      // 繪製右聲道 (下方)
-      spectrumCtx.beginPath();
-      if (freqArrayR) {
-        for (let i = 0; i <= totalbins; i++) {
-          const freqIndex = startbin + i;
-          const val = (freqArrayR[freqIndex] || 0) / 255 * 2;
-          const angle = (i / totalbins) * Math.PI;
-          const r = val * 25;
-          const x = centerx + r * Math.cos(angle);
-          const y = centery + r * Math.sin(angle);
-          if (i === 0) spectrumCtx.moveTo(x, y);
-          else spectrumCtx.lineTo(x, y);
-        }
-        spectrumCtx.lineTo(centerx, centery);
-      }
-      spectrumCtx.closePath();
-      spectrumCtx.fillStyle = 'rgba(0, 255, 255, 0.8)'; // 青色
-      spectrumCtx.fill();
-
-      if (freqArrayL && freqArrayR && allImagesLoaded) {
-        let maxVolume = 0;
-        let maxBinIndex = 0;
-        for (let i = startbin; i <= endbin; i++) {
-          const combinedVolume = ((freqArrayL[i] || 0) + (freqArrayR[i] || 0)) / 2;
-          if (combinedVolume > maxVolume) {
-            maxVolume = combinedVolume;
-            maxBinIndex = i;
-          }
-        }
-        const maxFreqHz = Math.floor(maxBinIndex * binsize2);
-        smoothedMaxFreq = smoothedMaxFreq * smoothingFactorFreq + maxFreqHz * (1 - smoothingFactorFreq);
-        const freqString = Math.floor(smoothedMaxFreq).toString();
-        const digitWidth = numberImages['1']?.width || 0;
-        const digitHeight = numberImages['1']?.height || 0;
-        const hzWidth = numberImages['hz']?.width || 0;
-        const imageScale = 0.05;
-        let totalWidth = (freqString.length * digitWidth + hzWidth) * imageScale;
-        spectrumCtx.save();
-        spectrumCtx.translate(centerx, centery);
-        spectrumCtx.rotate(Math.PI/2);
-        let drawX = -(totalWidth / 2);
-        const drawY = -(digitHeight * imageScale / 2);
-        for (let i = 0; i < freqString.length; i++) {
-          const digit = freqString.charAt(i);
-          if (numberImages[digit]) {
-            spectrumCtx.drawImage(numberImages[digit], drawX, drawY, digitWidth * imageScale, digitHeight * imageScale);
-            drawX += digitWidth * imageScale;
-          }
-        }
-        if (numberImages['hz']) {
-          spectrumCtx.drawImage(numberImages['hz'], drawX, drawY, hzWidth * imageScale, digitHeight * imageScale);
-        }
-        spectrumCtx.restore();
-      }
       let sumSquares = 0;
       for (let i = 0; i < dataArray_for_image.length; i++) {
         const val = (dataArray_for_image[i] - 128) / 128;
