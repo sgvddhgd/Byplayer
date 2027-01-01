@@ -186,6 +186,7 @@
     white-space: nowrap;
   }
   #photoMenu #photoMenuDrag { background: deepskyblue; color: #000; font-weight: bold; }
+  #photoMenu #photoMenuOk { background: lime; color: #000; font-weight: bold; }
   #photoMenu #photoMenuDel { background: #a33; color: #fff; }
   #thanks {
     position: fixed; bottom: 36px; left: 10px;
@@ -246,6 +247,7 @@
   <img id="speakerPhoto" alt="喇叭照片" draggable="false" />
   <div id="photoMenu">
     <button id="photoMenuDrag">✥ 拖動照片</button>
+    <button id="photoMenuOk">✓ 確認位置</button>
     <button id="photoMenuDel">✕ 刪除照片</button>
   </div>
   <canvas id="oscilloscope" width="200" height="200"></canvas>
@@ -293,10 +295,41 @@
     const DM_KEY = 'diaphragmCfg_v1';
     const DM_FACE = -45; // 震模外觀朝向（斜切窗口本身的角度），與運動方向無關
     // angle = 運動方向（振膜推拉軸），只影響位移向量，不旋轉震模
+
+    // 喇叭照片的原位置：沿用最初的 300×240 置中，不隨照片尺寸漂移
+    function defaultPhotoPos() {
+      return {
+        x: Math.max(0, Math.round(window.innerWidth / 2 - 150)),
+        y: Math.max(0, Math.round(window.innerHeight / 2 - 120))
+      };
+    }
+    // 照片最大顯示尺寸（與 CSS 一致）
+    function photoBox() {
+      return { w: Math.min(360, window.innerWidth * 0.6), h: Math.min(360, window.innerHeight * 0.6) };
+    }
+    // 載入／套用設定時：位置跑出螢幕就回到原位置，避免照片消失在畫面外
+    function normalizePhotoPos(x, y) {
+      const b = photoBox(), home = defaultPhotoPos();
+      const ok = Number.isFinite(x) && Number.isFinite(y) &&
+        x >= -b.w * 0.75 && x <= window.innerWidth - b.w * 0.25 &&
+        y >= -b.h * 0.75 && y <= window.innerHeight - b.h * 0.25;
+      return ok ? { x: Math.round(x), y: Math.round(y) } : home;
+    }
+    // 拖動時只做軟限制：至少留一角可見，不再整張滑出螢幕
+    function clampPhotoVisible(x, y) {
+      const minX = -photoBox().w + 40, maxX = window.innerWidth - 40;
+      const minY = -photoBox().h + 40, maxY = window.innerHeight - 40;
+      return {
+        x: Math.min(Math.max(x, minX), Math.max(minX, maxX)),
+        y: Math.min(Math.max(y, minY), Math.max(minY, maxY))
+      };
+    }
+
+    const homePos = defaultPhotoPos();
     const dmDefaults = {
       x: 375, y: Math.max(20, window.innerHeight - 180), angle: -45,
       scale: 100, w: 300, h: 150, 'throw': 60,
-      photoData: '', photoX: Math.round(window.innerWidth / 2 - 150), photoY: Math.round(window.innerHeight / 2 - 120)
+      photoData: '', photoX: homePos.x, photoY: homePos.y
     };
     // 每個參數的滑塊範圍（數值框不受此限，可手填超範圍值）
     const dmRanges = {
@@ -308,17 +341,21 @@
     let dm = { ...dmDefaults };
     try { Object.assign(dm, JSON.parse(localStorage.getItem(DM_KEY) || '{}')); } catch (e) { }
 
-    // 喇叭照片位置還原：部署此版本後首次載入，把位置改回預設值並修正本機存檔
-    const PHOTO_HOME_KEY = 'speakerPhotoHome_v1';
+    // 喇叭照片位置還原：部署此版本後首次載入，強制回到原位置並修正本機存檔
+    const PHOTO_HOME_KEY = 'speakerPhotoHome_v2';
     let photoHomeOnce = false;
     try { photoHomeOnce = localStorage.getItem(PHOTO_HOME_KEY) !== '1'; } catch (e) { photoHomeOnce = true; }
     if (photoHomeOnce) {
-      dm.photoX = dmDefaults.photoX;
-      dm.photoY = dmDefaults.photoY;
+      const home = defaultPhotoPos();
+      dm.photoX = home.x; dm.photoY = home.y;
       try {
         localStorage.setItem(PHOTO_HOME_KEY, '1');
         localStorage.setItem(DM_KEY, JSON.stringify(dm));
       } catch (e) { }
+    } else {
+      // 之後每次載入也檢查，跑出螢幕就自動回原位置
+      const p = normalizePhotoPos(dm.photoX, dm.photoY);
+      dm.photoX = p.x; dm.photoY = p.y;
     }
     const container = document.getElementById('container');
     const editToggleBtn = document.getElementById('editToggleBtn');
@@ -374,6 +411,8 @@
         speakerPhoto.removeAttribute('src');
         delete speakerPhoto.dataset.src;
       }
+      const p = clampPhotoVisible(dm.photoX, dm.photoY);
+      dm.photoX = Math.round(p.x); dm.photoY = Math.round(p.y);
       speakerPhoto.style.left = dm.photoX + 'px';
       speakerPhoto.style.top = dm.photoY + 'px';
     }
@@ -394,8 +433,9 @@
           } else {
             dm.photoData = raw;
           }
-          dm.photoX = Math.round(window.innerWidth / 2 - 150);
-          dm.photoY = Math.round(window.innerHeight / 2 - 120);
+          const home = defaultPhotoPos();
+          dm.photoX = home.x;
+          dm.photoY = home.y;
           renderPhoto(); markDirty();
         };
         img.src = raw;
@@ -410,21 +450,44 @@
     const LONG_PRESS_MS = 500;
     let photoDrag = null;
     let photoDragMode = false;   // 由長按選項開啟的臨時拖動模式
+    let dragStartPos = null;     // 進入拖動時的位置，供取消還原
+    let dragStartDirty = false;
     let longPressTimer = null;
     let pressStart = null;
 
     function hidePhotoMenu() { photoMenu.classList.remove('show'); }
     function clearLongPress() { clearTimeout(longPressTimer); longPressTimer = null; pressStart = null; }
+    function showPhotoMenu(x, y) {
+      // 選單貼著長按點／照片下方，並限制在視窗內
+      photoMenu.style.left = Math.max(6, Math.min(x, window.innerWidth - 150)) + 'px';
+      photoMenu.style.top = Math.max(6, Math.min(y, window.innerHeight - 130)) + 'px';
+      photoMenu.classList.add('show');
+    }
+    function placePhotoMenu() {
+      const r = speakerPhoto.getBoundingClientRect();
+      showPhotoMenu(r.left + r.width / 2 - 70, r.bottom + 6);
+    }
     function setPhotoDragMode(on) {
       photoDragMode = on && !!dm.photoData;
       speakerPhoto.classList.toggle('drag-mode', photoDragMode);
-      hidePhotoMenu();
+      if (photoDragMode) {
+        dragStartPos = { x: dm.photoX, y: dm.photoY };
+        dragStartDirty = saveStatus.classList.contains('dirty');
+        placePhotoMenu();   // 選單留在畫面上，等著點「確認位置」
+      } else {
+        hidePhotoMenu(); photoDrag = null;
+      }
     }
-    function showPhotoMenu(x, y) {
-      // 選單貼著長按點，並限制在視窗內
-      photoMenu.style.left = Math.max(6, Math.min(x, window.innerWidth - 150)) + 'px';
-      photoMenu.style.top = Math.max(6, Math.min(y, window.innerHeight - 92)) + 'px';
-      photoMenu.classList.add('show');
+    function confirmPhotoDrag() {
+      if (!photoDragMode) return;
+      setPhotoDragMode(false);
+      saveDm();            // 確認即落定：寫入本機並顯示已保存
+    }
+    function cancelPhotoDrag() {
+      if (!photoDragMode) return;
+      if (dragStartPos) { dm.photoX = dragStartPos.x; dm.photoY = dragStartPos.y; renderPhoto(); }
+      setPhotoDragMode(false);
+      setSaveStatus(dragStartDirty ? '● 未保存' : '✓ 已保存', dragStartDirty ? 'dirty' : 'saved');
     }
     function removePhoto() {
       dm.photoData = '';
@@ -434,6 +497,7 @@
     }
     document.getElementById('photoRemoveBtn').addEventListener('click', removePhoto);
     document.getElementById('photoMenuDrag').addEventListener('click', () => setPhotoDragMode(true));
+    document.getElementById('photoMenuOk').addEventListener('click', confirmPhotoDrag);
     document.getElementById('photoMenuDel').addEventListener('click', removePhoto);
 
     speakerPhoto.addEventListener('pointerdown', e => {
@@ -464,14 +528,17 @@
       }
     });
     ['pointerup', 'pointercancel'].forEach(ev => speakerPhoto.addEventListener(ev, () => {
-      clearLongPress(); photoDrag = null;
+      clearLongPress();
+      const wasDrag = !!photoDrag;
+      photoDrag = null;
+      if (wasDrag && photoDragMode) placePhotoMenu(); // 鬆手後選單回到照片旁，可點確認
     }));
-    // 點選單／照片以外的地方：收起選單並結束臨時拖動模式
+    // 點選單／照片以外的地方：視為取消臨時拖動，位置還原
     document.addEventListener('pointerdown', e => {
       if (photoDrag) return;
       if (!photoMenu.contains(e.target) && e.target !== speakerPhoto) {
-        hidePhotoMenu();
-        if (photoDragMode) setPhotoDragMode(false);
+        if (photoDragMode) cancelPhotoDrag();
+        else hidePhotoMenu();
       }
     }, true);
 
@@ -560,6 +627,11 @@
           if (typeof c[k] === 'number') dm[k] = c[k];
         });
         if (typeof c.photoUrl === 'string') dm.photoData = c.photoUrl;
+        // 雲端設定檔裡若是舊的壞位置，一律校正回原位置
+        if (!photoHomeOnce) {
+          const p = normalizePhotoPos(dm.photoX, dm.photoY);
+          dm.photoX = p.x; dm.photoY = p.y;
+        }
         // 合併雲端預設，保留本機尚未上傳的項目
         if (Array.isArray(c.presets)) {
           const cloudList = c.presets.filter(p => p && p.id).map(p => ({ ...p }));
@@ -602,6 +674,8 @@
         let presetChanged = false;
         for (let i = 0; i < presets.length; i++) {
           const p = presets[i];
+          const np = normalizePhotoPos(p.photoX, p.photoY);
+          if (np.x !== p.photoX || np.y !== p.photoY) { p.photoX = np.x; p.photoY = np.y; presetChanged = true; }
           if (p.photoData && p.photoData.startsWith('data:')) {
             setCloudStatus(`① 上傳預設照片 ${i + 1}/${presets.length}…`, 'busy');
             const ext = photoExtFromData(p.photoData);
@@ -656,6 +730,8 @@
       const p = presets.find(q => q.id === id);
       if (!p) return;
       DM_FIELDS.forEach(k => { if (p[k] !== undefined && p[k] !== null) dm[k] = p[k]; });
+      const np = normalizePhotoPos(dm.photoX, dm.photoY);
+      dm.photoX = np.x; dm.photoY = np.y;
       dmPos = 0; dmVel = 0;
       renderDmStatic(); setActivePreset(id); markDirty();
     }
@@ -733,7 +809,8 @@
       });
     });
     document.getElementById('dmResetBtn').addEventListener('click', () => {
-      dm = { ...dmDefaults }; dmPos = 0; dmVel = 0;
+      const home = defaultPhotoPos();
+      dm = { ...dmDefaults, photoX: home.x, photoY: home.y }; dmPos = 0; dmVel = 0;
       renderDmStatic(); markDirty();
     });
 
@@ -1123,17 +1200,4 @@
       limiter.knee.value = 5;
       limiter.ratio.value = 5;
       limiter.attack.value = 0.003;
-      limiter.release.value = 0.2;
-
-      lowpassFilter = audioCtx.createBiquadFilter();
-      lowpassFilter.type = 'lowpass';
-      lowpassFilter.frequency.value = 100;
-
-      connectAudioNodes();
-      await audio.play();
-      if (playBtn) playBtn.style.display = 'none';
-    });
-  });
-  </script>
-</body>
-</html>
+      limiter.rele
