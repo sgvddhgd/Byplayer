@@ -32,18 +32,64 @@
   }
   #container {
     position: fixed;
-    bottom: 30px;
     left: 375px;
+    top: calc(100vh - 180px);
     width: 300px;
     height: 150px;
     transform: rotate(-45deg);
-    transform-origin: bottom right;
+    transform-origin: center center;
     clip-path: polygon(10% 0%, 90% 0%, 100% 50%, 90% 100%, 10% 100%, 0% 50%);
     background: transparent;
     z-index: 999;
-    position: relative;
     overflow: hidden;
   }
+  /* 編輯模式：解除裁切，顯示可拖曳的控制點 */
+  #container.edit-mode {
+    overflow: visible;
+    clip-path: none;
+    outline: 2px dashed lime;
+    outline-offset: 3px;
+    cursor: move;
+  }
+  .dm-handle {
+    position: absolute; display: none;
+    width: 14px; height: 14px; border-radius: 50%;
+    background: lime; border: 2px solid #000;
+    z-index: 1200; touch-action: none;
+  }
+  #container.edit-mode .dm-handle { display: block; }
+  #dmMove { left: 50%; top: 50%; transform: translate(-50%, -50%); width: 20px; height: 20px; background: deepskyblue; cursor: move; }
+  #dmResize { right: -9px; bottom: -9px; cursor: nwse-resize; }
+  #dmRotate { left: 50%; top: -30px; transform: translateX(-50%); background: orange; cursor: grab; }
+  /* 編輯模式：運動方向 / 震程長度 的視覺軸線（雙向箭頭，全長 = 2 × 震程） */
+  #dmAxis {
+    position: fixed; display: none; height: 2px;
+    background: orange; z-index: 1100; pointer-events: none;
+    transform-origin: center center;
+  }
+  #dmAxis.show { display: block; }
+  #dmAxis::before, #dmAxis::after {
+    content: ''; position: absolute; top: -6px;
+    width: 0; height: 0;
+    border-top: 7px solid transparent; border-bottom: 7px solid transparent;
+  }
+  #dmAxis::before { left: -2px; border-right: 12px solid orange; }
+  #dmAxis::after  { right: -2px; border-left: 12px solid orange; }
+  #editPanel {
+    position: fixed; top: 10px; left: 50%; transform: translateX(-50%);
+    display: none; flex-direction: column; gap: 6px;
+    background: rgba(0,0,0,.85); border: 1px solid #666; border-radius: 8px;
+    padding: 10px 12px; font-size: 13px; z-index: 1500; user-select: none;
+  }
+  #editPanel.show { display: flex; }
+  #editPanel .row { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
+  #editPanel label { color: #ccc; margin-left: 4px; }
+  #editPanel input[type=number] {
+    width: 74px; background: #222; color: #fff;
+    border: 1px solid #666; border-radius: 4px; padding: 2px 4px;
+  }
+  #editPanel .hint { color: #999; font-size: 11px; }
+  #editPanel .title { color: lime; font-weight: bold; margin-right: auto; font-size: 14px; }
   #imageCanvas {
     position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: block;
     image-rendering: pixelated;
@@ -83,15 +129,6 @@
     position: fixed; bottom: 36px; left: 10px;
     font-size: 14px; user-select: none; z-index: 1000;
   }
-  #speakerCanvas {
-    position: fixed;
-    top: 50%; left: 50%;
-    transform: translate(-50%, -50%);
-    width: min(360px, 72vw);
-    height: auto;
-    pointer-events: none; z-index: 20;
-    background: transparent;
-  }
   #fileInput {
     position: fixed; top: 10px; right: 10px; z-index: 100;
   }
@@ -130,6 +167,7 @@
       <label><input type="checkbox" id="limiterCheckbox" checked /> 限幅器ON</label>
     </div>
     <button id="gainToggleBtn">+</button>
+    <button id="editToggleBtn">✎ 編輯模式</button>
     <div id="gainPanel">
       <input type="range" id="gainSlider" min="1" max="100" step="1" value="1" />
       <span id="gainValueDisplay">1</span>
@@ -138,13 +176,24 @@
   <div id="thanks">感謝 <span style="color:deepskyblue">&#64;趔陽不會陽</span> 的BY player</div>
   <div id="container">
     <canvas id="imageCanvas" width="600" height="300"></canvas>
+    <div class="dm-handle" id="dmMove" title="拖動：位置"></div>
+    <div class="dm-handle" id="dmResize" title="拖動：長寬"></div>
+    <div class="dm-handle" id="dmRotate" title="拖動：運動方向"></div>
   </div>
+  <div id="dmAxis"></div>
   <canvas id="oscilloscope" width="200" height="200"></canvas>
   <canvas id="fullScreenParticleCanvas"></canvas>
-  <canvas id="speakerCanvas" width="480" height="480"></canvas>
   <input type="file" id="fileInput" accept=".mp3,.wav,.m4a" />
   <button id="playBtn">▶ 播放音訊</button>
   <div id="volumeMeterContainer"><div id="volumeMeterBar"></div></div>
+  <div id="editPanel">
+    <div class="row"><span class="title">喇叭震模 編輯模式</span><span class="hint">拖動畫面或直接改數值（E 鍵切換）</span></div>
+    <div class="row"><label>位置 X</label><input type="number" data-key="x" step="1"><label>Y</label><input type="number" data-key="y" step="1"></div>
+    <div class="row"><label>運動方向 °</label><input type="number" data-key="angle" step="1"><label>大小 %</label><input type="number" data-key="scale" step="1" min="10" max="400"></div>
+    <div class="row"><label>寬</label><input type="number" data-key="w" step="1" min="40"><label>高</label><input type="number" data-key="h" step="1" min="30"></div>
+    <div class="row"><label>震程長度 px</label><input type="number" data-key="throw" step="1" min="0" max="400"><button id="dmResetBtn">重置</button></div>
+    <div class="hint">運動方向 = 振膜推拉軸（橙色雙箭頭），只改運動、不改震模外觀；震程長度 = 最大往復位移；外觀角度固定 -45°；設定自動存於本機</div>
+  </div>
   <script>
   document.addEventListener('DOMContentLoaded', (event) => {
     const imageCanvas = document.getElementById('imageCanvas');
@@ -152,6 +201,104 @@
     const fullScreenParticleCanvas = document.getElementById('fullScreenParticleCanvas');
     const particleCtx = fullScreenParticleCanvas.getContext('2d');
     const background = document.getElementById('background'); // 取得新的背景容器
+
+    // ==== 喇叭震膜（震模）：可編輯設定 + 編輯模式 ====
+    const DM_KEY = 'diaphragmCfg_v1';
+    const DM_FACE = -45; // 震模外觀朝向（斜切窗口本身的角度），與運動方向無關
+    // angle = 運動方向（振膜推拉軸），只影響位移向量，不旋轉震模
+    const dmDefaults = { x: 375, y: Math.max(20, window.innerHeight - 180), angle: -45, scale: 100, w: 300, h: 150, 'throw': 60 };
+    let dm = { ...dmDefaults };
+    try { Object.assign(dm, JSON.parse(localStorage.getItem(DM_KEY) || '{}')); } catch (e) { }
+    const container = document.getElementById('container');
+    const editToggleBtn = document.getElementById('editToggleBtn');
+    const editPanel = document.getElementById('editPanel');
+    let editMode = false;
+    let dmPos = 0, dmVel = 0; // 振膜位置與速度（彈簧-阻尼）
+
+    function saveDm() {
+      try { localStorage.setItem(DM_KEY, JSON.stringify(dm)); } catch (e) { }
+    }
+    const dmAxis = document.getElementById('dmAxis');
+    function renderDmAxis() {
+      const len = Math.max(20, dm.throw * 2); // 全衝程：-throw ~ +throw
+      const cx = dm.x + dm.w / 2, cy = dm.y + dm.h / 2; // scale 以中心為原點，不影響中心點
+      dmAxis.style.left = (cx - len / 2) + 'px';
+      dmAxis.style.top = (cy - 1) + 'px';
+      dmAxis.style.width = len + 'px';
+      dmAxis.style.transform = `rotate(${dm.angle}deg)`;
+    }
+    function renderDmStatic() {
+      container.style.left = dm.x + 'px';
+      container.style.top = dm.y + 'px';
+      container.style.width = dm.w + 'px';
+      container.style.height = dm.h + 'px';
+      container.style.transform = `rotate(${DM_FACE}deg) scale(${dm.scale / 100})`;
+      renderDmAxis();
+      editPanel.querySelectorAll('input[data-key]').forEach(inp => {
+        if (document.activeElement !== inp) inp.value = dm[inp.dataset.key];
+      });
+    }
+    function setEditMode(on) {
+      editMode = on;
+      container.classList.toggle('edit-mode', on);
+      editPanel.classList.toggle('show', on);
+      dmAxis.classList.toggle('show', on);
+      editToggleBtn.textContent = on ? '✓ 完成編輯' : '✎ 編輯模式';
+      if (on) { dmPos = 0; dmVel = 0; renderDmStatic(); }
+    }
+    editToggleBtn.addEventListener('click', () => setEditMode(!editMode));
+    window.addEventListener('keydown', e => {
+      if (e.key === 'e' || e.key === 'E') {
+        if (e.target.tagName === 'INPUT') return;
+        setEditMode(!editMode);
+      }
+    });
+    editPanel.querySelectorAll('input[data-key]').forEach(inp => {
+      inp.addEventListener('input', () => {
+        const v = parseFloat(inp.value);
+        if (!isNaN(v)) dm[inp.dataset.key] = v;
+        renderDmStatic(); saveDm();
+      });
+    });
+    document.getElementById('dmResetBtn').addEventListener('click', () => {
+      dm = { ...dmDefaults }; dmPos = 0; dmVel = 0;
+      renderDmStatic(); saveDm();
+    });
+
+    // 編輯模式下的拖曳：主體=位置、右下=長寬、上方=方向
+    let drag = null;
+    container.addEventListener('pointerdown', e => {
+      if (!editMode) return;
+      const h = e.target.closest('.dm-handle');
+      const mode = h ? (h.id === 'dmResize' ? 'resize' : h.id === 'dmRotate' ? 'rotate' : 'move') : 'move';
+      drag = { mode, sx: e.clientX, sy: e.clientY, start: { ...dm } };
+      container.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    });
+    container.addEventListener('pointermove', e => {
+      if (!drag || !editMode) return;
+      const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+      if (drag.mode === 'move') {
+        dm.x = Math.round(drag.start.x + dx);
+        dm.y = Math.round(drag.start.y + dy);
+      } else if (drag.mode === 'resize') {
+        // 把螢幕位移反算到被 DM_FACE 旋轉過的震模本地座標
+        const a = -DM_FACE * Math.PI / 180;
+        const lx = dx * Math.cos(a) - dy * Math.sin(a);
+        const ly = dx * Math.sin(a) + dy * Math.cos(a);
+        dm.w = Math.max(40, Math.round(drag.start.w + lx));
+        dm.h = Math.max(30, Math.round(drag.start.h + ly));
+      } else {
+        // 以震模中心為基準算相對轉角，得到「運動方向」（不改外觀角度）
+        const cx = dm.x + dm.w / 2, cy = dm.y + dm.h / 2;
+        const a0 = Math.atan2(drag.sy - cy, drag.sx - cx);
+        const a1 = Math.atan2(e.clientY - cy, e.clientX - cx);
+        dm.angle = Math.round(drag.start.angle + (a1 - a0) * 180 / Math.PI);
+      }
+      renderDmStatic(); saveDm();
+    });
+    ['pointerup', 'pointercancel'].forEach(ev => container.addEventListener(ev, () => { drag = null; }));
+    renderDmStatic();
 
     fullScreenParticleCanvas.width = window.innerWidth;
     fullScreenParticleCanvas.height = window.innerHeight;
@@ -172,9 +319,6 @@
     let limiterEnabled = true;
     let gainValue = 1;
     const volumeBase = 0.1;
-    const speakerCanvas = document.getElementById('speakerCanvas');
-    const speakerCtx = speakerCanvas.getContext('2d');
-    let speakerDisplacement = 0;
     
     const oscilloscopeCanvas = document.getElementById('oscilloscope');
     const oscilloscopeCtx = oscilloscopeCanvas.getContext('2d');
@@ -202,98 +346,6 @@
       const scale = Math.min(w / img.width, h / img.height);
       const iw = img.width * scale, ih = img.height * scale;
       ctx.drawImage(img, (w - iw) / 2, (h - ih) / 2, iw, ih);
-    }
-
-    function drawSpeaker() {
-      const { width, height } = speakerCanvas;
-      const center = width / 2;
-      const radius = width * 0.44;
-      speakerCtx.clearRect(0, 0, width, height);
-
-      let targetDisplacement = 0;
-      if (dataArray?.length) {
-        const sampleCount = Math.min(32, dataArray.length);
-        let weightedSample = 0;
-        let totalWeight = 0;
-        for (let i = 0; i < sampleCount; i++) {
-          const weight = (i + 1) / sampleCount;
-          weightedSample += ((dataArray[dataArray.length - sampleCount + i] - 128) / 128) * weight;
-          totalWeight += weight;
-        }
-        targetDisplacement = Math.max(-1, Math.min(1, weightedSample / totalWeight * 5));
-      }
-      speakerDisplacement += (targetDisplacement - speakerDisplacement) * 0.45;
-
-      speakerCtx.save();
-      speakerCtx.translate(center, center);
-
-      const frameGradient = speakerCtx.createRadialGradient(-radius * 0.3, -radius * 0.4, radius * 0.08, 0, 0, radius);
-      frameGradient.addColorStop(0, '#555b60');
-      frameGradient.addColorStop(0.7, '#171a1d');
-      frameGradient.addColorStop(0.9, '#777d80');
-      frameGradient.addColorStop(1, '#101214');
-      speakerCtx.fillStyle = frameGradient;
-      speakerCtx.beginPath();
-      speakerCtx.arc(0, 0, radius, 0, Math.PI * 2);
-      speakerCtx.fill();
-
-      const surroundGradient = speakerCtx.createRadialGradient(0, 0, radius * 0.69, 0, 0, radius * 0.88);
-      surroundGradient.addColorStop(0, '#08090a');
-      surroundGradient.addColorStop(0.35, '#3e4346');
-      surroundGradient.addColorStop(0.65, '#111315');
-      surroundGradient.addColorStop(1, '#050606');
-      speakerCtx.fillStyle = surroundGradient;
-      speakerCtx.beginPath();
-      speakerCtx.arc(0, 0, radius * 0.88, 0, Math.PI * 2);
-      speakerCtx.fill();
-
-      for (let i = 0; i < 8; i++) {
-        const angle = i * Math.PI / 4;
-        const screwX = Math.cos(angle) * radius * 0.94;
-        const screwY = Math.sin(angle) * radius * 0.94;
-        speakerCtx.fillStyle = '#090a0b';
-        speakerCtx.beginPath();
-        speakerCtx.arc(screwX, screwY, radius * 0.027, 0, Math.PI * 2);
-        speakerCtx.fill();
-        speakerCtx.strokeStyle = '#8b9092';
-        speakerCtx.lineWidth = radius * 0.009;
-        speakerCtx.beginPath();
-        speakerCtx.moveTo(screwX - radius * 0.012, screwY);
-        speakerCtx.lineTo(screwX + radius * 0.012, screwY);
-        speakerCtx.stroke();
-      }
-
-      const coneScale = 1 + speakerDisplacement * 0.045;
-      const coneY = -speakerDisplacement * radius * 0.045;
-      speakerCtx.save();
-      speakerCtx.translate(0, coneY);
-      speakerCtx.scale(coneScale, coneScale);
-
-      const coneRadius = radius * 0.68;
-      const coneGradient = speakerCtx.createRadialGradient(-coneRadius * 0.28, -coneRadius * 0.38, coneRadius * 0.04, 0, 0, coneRadius);
-      coneGradient.addColorStop(0, '#777d80');
-      coneGradient.addColorStop(0.28, '#383d40');
-      coneGradient.addColorStop(0.78, '#111416');
-      coneGradient.addColorStop(1, '#050607');
-      speakerCtx.fillStyle = coneGradient;
-      speakerCtx.beginPath();
-      speakerCtx.arc(0, 0, coneRadius, 0, Math.PI * 2);
-      speakerCtx.fill();
-      speakerCtx.strokeStyle = '#9ba0a2';
-      speakerCtx.lineWidth = radius * 0.012;
-      speakerCtx.stroke();
-
-      const capRadius = radius * 0.19;
-      const capGradient = speakerCtx.createRadialGradient(-capRadius * 0.3, -capRadius * 0.4, capRadius * 0.04, 0, 0, capRadius);
-      capGradient.addColorStop(0, '#9ba0a2');
-      capGradient.addColorStop(0.35, '#454a4d');
-      capGradient.addColorStop(1, '#090a0b');
-      speakerCtx.fillStyle = capGradient;
-      speakerCtx.beginPath();
-      speakerCtx.arc(0, 0, capRadius, 0, Math.PI * 2);
-      speakerCtx.fill();
-      speakerCtx.restore();
-      speakerCtx.restore();
     }
 
     class Particle {
@@ -328,7 +380,6 @@
       if (!imageLoaded) { imageCtx.clearRect(0, 0, width, height); return; }
 
       if (analyser) analyser.getByteTimeDomainData(dataArray);
-      drawSpeaker();
 
       if (!analyserL || !analyserR) {
         imageCtx.clearRect(0, 0, width, height);
@@ -453,17 +504,27 @@
         }
       }
       
-      const minRmsThreshold = 0.05;
-      let shakeMagnitude = 0;
-      if (rms > minRmsThreshold) {
-        shakeMagnitude = (rms - minRmsThreshold) * 50;
+      // 真實喇叭震膜：取 100Hz 低通後的時域波形做彈簧-阻尼往復，取代隨機抖動
+      const n = Math.min(64, dataArray.length);
+      let sampleSum = 0;
+      for (let i = 0; i < n; i++) {
+        sampleSum += (dataArray[dataArray.length - n + i] - 128) / 128;
       }
+      const targetDisp = (sampleSum / n) * dm.throw;   // 震程長度由編輯模式設定
+      dmVel += (targetDisp - dmPos) * 0.28;            // 彈簧：跟隨波形
+      dmVel *= 0.72;                                   // 阻尼：不亂抖
+      dmPos += dmVel;
 
-      let shakeX = (Math.random() - 0.5) * shakeMagnitude;
-      let shakeY = (Math.random() - 0.5) * shakeMagnitude;
-      let scaleMagnitude = 1 + rms * 0.25;
-      // 將效果應用到 #background 容器
-      background.style.transform = `translate(${shakeX}px, ${shakeY}px) scale(${scaleMagnitude})`;
+      const rad = dm.angle * Math.PI / 180;
+      const dispX = Math.cos(rad) * dmPos;             // 沿「運動方向」軸推拉
+      const dispY = Math.sin(rad) * dmPos;
+      const strokeScale = 1 + Math.abs(dmPos) / Math.max(1, dm.throw) * 0.06; // 前後衝程的透視感
+
+      if (!editMode) {
+        container.style.transform = `translate(${dispX}px, ${dispY}px) rotate(${DM_FACE}deg) scale(${dm.scale / 100 * strokeScale})`;
+        // 背景跟著同一個衝程做確定性位移，不再是隨機抖動
+        background.style.transform = `translate(${dispX * 0.35}px, ${dispY * 0.35}px) scale(${1 + rms * 0.25})`;
+      }
 
       let overlayOpacity = Math.min(1, rms * 1);
       // 將 overlay 效果應用到 #background 的 ::after 偽元素
