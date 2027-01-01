@@ -154,6 +154,15 @@
     // 真實喇叭錐盆：剛性活塞沿軸前後運動，只有懸邊形變
     let conePos = 0, coneVel = 0;   // 錐盆軸向位置與速度（二階慣性）
     let coneEnv = 0, conePhase = 0, prevBass = 0; // 低頻包絡、波形掃描相位、上一幀低頻功率
+
+    // 頻譜遮罩：復用同一條 analyserL/R 頻譜鏈，同一塊離屏畫布逐幀重算
+    const SPECTRUM_BANDS = 32;
+    const spectrumMaskCanvas = document.createElement('canvas');
+    spectrumMaskCanvas.width = imageCanvas.width;
+    spectrumMaskCanvas.height = imageCanvas.height;
+    const spectrumMaskCtx = spectrumMaskCanvas.getContext('2d');
+    let spectrumMaskData = spectrumMaskCtx.createImageData(imageCanvas.width, imageCanvas.height);
+    const bandLevel = new Float32Array(SPECTRUM_BANDS);
     let analyser, analyser_for_image, analyserL, analyserR, channelSplitter, channelMerger;
     let dataArray, dataArray_for_image, freqArrayL, freqArrayR;
     let audioCtx, source, volumeGain, limiter;
@@ -328,6 +337,33 @@
       // 錐盆是連續面：一幀一張，無逐列撕裂、無拖影
       imageCtx.clearRect(0, 0, width, height);
       imageCtx.putImageData(dstData, 0, 0);
+
+      // ⑤ 復用喇叭頻譜做遮罩：對數分頻，低頻在音圈、高頻在懸邊
+      //    同一塊 spectrumMaskCanvas / spectrumMaskData 逐幀重用，不新建元素
+      const bins = freqArrayL.length;
+      for (let b = 0; b < SPECTRUM_BANDS; b++) {
+        const lo = Math.floor(Math.pow(b / SPECTRUM_BANDS, 2) * bins);
+        const hi = Math.max(lo + 1, Math.floor(Math.pow((b + 1) / SPECTRUM_BANDS, 2) * bins));
+        let s = 0;
+        for (let k = lo; k < hi; k++) s += (freqArrayL[k] + freqArrayR[k]) / 2;
+        bandLevel[b] = s / (hi - lo) / 255;
+      }
+      const mp = spectrumMaskData.data;
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          const r = Math.min(1, Math.hypot((x - cx) / rx, (y - cy) / ry));
+          const f = r * (SPECTRUM_BANDS - 1);
+          const b0 = Math.floor(f), b1 = Math.min(SPECTRUM_BANDS - 1, b0 + 1);
+          const e = bandLevel[b0] * (1 - (f - b0)) + bandLevel[b1] * (f - b0);
+          const di = (y * width + x) * 4;
+          mp[di] = mp[di + 1] = mp[di + 2] = 255;
+          mp[di + 3] = Math.round((0.45 + 0.55 * e) * 255); // 保留底亮度，頻段能量決定顯現程度
+        }
+      }
+      spectrumMaskCtx.putImageData(spectrumMaskData, 0, 0);
+      imageCtx.globalCompositeOperation = 'destination-in';
+      imageCtx.drawImage(spectrumMaskCanvas, 0, 0);
+      imageCtx.globalCompositeOperation = 'source-over';
 
       let sumSquares = 0;
       for (let i = 0; i < dataArray_for_image.length; i++) {
