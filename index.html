@@ -90,6 +90,9 @@
     width: 64px; flex: none; background: #222; color: #fff;
     border: 1px solid #666; border-radius: 4px; padding: 2px 4px; font-size: 13px;
   }
+  #photoPathLabel {
+    flex: 1; min-width: 0; word-break: break-all; color: #9fe6ff;
+  }
   #editPanel select, #presetName {
     flex: 1; min-width: 0; background: #222; color: #fff;
     border: 1px solid #666; border-radius: 4px; padding: 3px 6px; font-size: 12px;
@@ -265,6 +268,8 @@
     <div class="row"><label>高</label><input type="range" data-key="h" step="1"><input type="number" data-key="h" step="1"></div>
     <div class="row"><label>震程長度 px</label><input type="range" data-key="throw" step="1"><input type="number" data-key="throw" step="1"></div>
     <div class="row"><label>喇叭照片</label><label class="fileBtn">＋ 添加照片<input type="file" id="photoInput" accept="image/*" hidden></label><button id="photoRemoveBtn">移除</button></div>
+    <div class="row"><label>預設喇叭圖</label><select id="defaultPhotoSelect"></select></div>
+    <div class="row"><label>照片檔案位置</label><span id="photoPathLabel" class="hint">未添加</span></div>
     <div class="row"><label>位置預設</label><select id="presetSelect"><option value="">— 無預設 —</option></select></div>
     <div class="row"><label>預設名稱</label><input type="text" id="presetName" placeholder="選填，留白自動編號"><button id="presetSaveBtn">＋ 存為預設</button><button id="presetDelBtn">刪除</button></div>
     <div class="row"><button id="saveBtn">💾 保存設定</button><button id="dmResetBtn">重置版面</button><span id="saveStatus" class="saved">✓ 已保存</span></div>
@@ -325,11 +330,23 @@
       };
     }
 
+    // 倉庫裡既有的喇叭圖，每次打開網頁直接用，不必重新添加
+    const REPO_PHOTOS = [
+      'F.png', 'H.png', 'J.png', 'R.png', 'S.png', 'U.png',
+      'Ui.png', 'Y.png', 'Yu.png', '只.png', '要.png', '🏅.png'
+    ];
+    function defaultPhotoUrl() {
+      return './' + encodeURI(dm && dm.defaultPhoto ? dm.defaultPhoto : 'R.png');
+    }
+    function photoSrc() {
+      return dm.photoData || defaultPhotoUrl();
+    }
+
     const homePos = defaultPhotoPos();
     const dmDefaults = {
       x: 375, y: Math.max(20, window.innerHeight - 180), angle: -45,
       scale: 100, w: 300, h: 150, 'throw': 60,
-      photoData: '', photoX: homePos.x, photoY: homePos.y
+      photoData: '', defaultPhoto: 'R.png', photoX: homePos.x, photoY: homePos.y
     };
     // 每個參數的滑塊範圍（數值框不受此限，可手填超範圍值）
     const dmRanges = {
@@ -400,21 +417,26 @@
     const speakerPhoto = document.getElementById('speakerPhoto');
     const photoInput = document.getElementById('photoInput');
     function renderPhoto() {
-      if (dm.photoData) {
-        if (speakerPhoto.dataset.src !== dm.photoData) {
-          speakerPhoto.src = dm.photoData;
-          speakerPhoto.dataset.src = dm.photoData;
-        }
-        speakerPhoto.style.display = 'block';
-      } else {
-        speakerPhoto.style.display = 'none';
-        speakerPhoto.removeAttribute('src');
-        delete speakerPhoto.dataset.src;
+      const src = photoSrc();
+      if (speakerPhoto.dataset.src !== src) {
+        speakerPhoto.src = src;
+        speakerPhoto.dataset.src = src;
       }
+      speakerPhoto.style.display = 'block';
       const p = clampPhotoVisible(dm.photoX, dm.photoY);
       dm.photoX = Math.round(p.x); dm.photoY = Math.round(p.y);
       speakerPhoto.style.left = dm.photoX + 'px';
       speakerPhoto.style.top = dm.photoY + 'px';
+
+      // 顯示照片檔案位置：預設喇叭圖／倉庫檔案／本機圖片
+      const label = document.getElementById('photoPathLabel');
+      if (label) {
+        if (!dm.photoData) label.textContent = './' + (dm.defaultPhoto || 'R.png') + '（預設喇叭圖）';
+        else if (dm.photoData.startsWith('data:')) label.textContent = '本機圖片（尚未上傳倉庫）';
+        else label.textContent = dm.photoData;
+      }
+      const sel = document.getElementById('defaultPhotoSelect');
+      if (sel && sel.value !== (dm.defaultPhoto || 'R.png')) sel.value = dm.defaultPhoto || 'R.png';
     }
     function loadPhoto(file) {
       const reader = new FileReader();
@@ -446,6 +468,21 @@
       if (e.target.files.length) loadPhoto(e.target.files[0]);
       e.target.value = '';
     });
+    const defaultPhotoSelect = document.getElementById('defaultPhotoSelect');
+    function renderDefaultPhotoOptions() {
+      const names = REPO_PHOTOS.slice();
+      const cur = dm.defaultPhoto || 'R.png';
+      if (!names.includes(cur)) names.push(cur);
+      defaultPhotoSelect.innerHTML = names
+        .map(n => `<option value="${String(n).replace(/"/g, '&quot;')}">${String(n).replace(/</g, '&lt;')}</option>`).join('');
+      defaultPhotoSelect.value = cur;
+    }
+    defaultPhotoSelect.addEventListener('change', () => {
+      dm.defaultPhoto = defaultPhotoSelect.value || 'R.png';
+      if (!dm.photoData) { const h = defaultPhotoPos(); dm.photoX = h.x; dm.photoY = h.y; }
+      renderPhoto(); markDirty();
+    });
+    renderDefaultPhotoOptions();
     const photoMenu = document.getElementById('photoMenu');
     const LONG_PRESS_MS = 500;
     let photoDrag = null;
@@ -468,7 +505,7 @@
       showPhotoMenu(r.left + r.width / 2 - 70, r.bottom + 6);
     }
     function setPhotoDragMode(on) {
-      photoDragMode = on && !!dm.photoData;
+      photoDragMode = on && !!photoSrc();
       speakerPhoto.classList.toggle('drag-mode', photoDragMode);
       if (photoDragMode) {
         dragStartPos = { x: dm.photoX, y: dm.photoY };
@@ -491,9 +528,11 @@
     }
     function removePhoto() {
       dm.photoData = '';
+      const home = defaultPhotoPos();
+      dm.photoX = home.x; dm.photoY = home.y;
       setPhotoDragMode(false);
       photoDrag = null;
-      renderPhoto(); markDirty();
+      renderPhoto(); markDirty();   // 回到預設喇叭圖，不是空白
     }
     document.getElementById('photoRemoveBtn').addEventListener('click', removePhoto);
     document.getElementById('photoMenuDrag').addEventListener('click', () => setPhotoDragMode(true));
@@ -627,6 +666,8 @@
           if (typeof c[k] === 'number') dm[k] = c[k];
         });
         if (typeof c.photoUrl === 'string') dm.photoData = c.photoUrl;
+        if (typeof c.defaultPhoto === 'string' && c.defaultPhoto) dm.defaultPhoto = c.defaultPhoto;
+        renderDefaultPhotoOptions();
         // 雲端設定檔裡若是舊的壞位置，一律校正回原位置
         if (!photoHomeOnce) {
           const p = normalizePhotoPos(dm.photoX, dm.photoY);
@@ -740,6 +781,7 @@
       const id = 'p' + Date.now().toString(36);
       const p = { id, name: presetName.value.trim() || `預設 ${presets.length + 1}` };
       DM_FIELDS.forEach(k => { p[k] = dm[k]; });
+      if (!p.photoData) p.photoData = './' + (dm.defaultPhoto || 'R.png');  // 正在用預設喇叭圖也記進預設
       presets.push(p);
       presetName.value = '';
       savePresets(); renderPresetSelect(id); setActivePreset(id); markDirty();
@@ -1140,64 +1182,4 @@
       currentNode.connect(channelMerger, 0, 1);
       
       channelMerger.connect(channelSplitter);
-      channelSplitter.connect(analyserL, 0); // 左聲道
-      channelSplitter.connect(analyserR, 1); // 右聲道
-
-      if (volumeGain) volumeGain.gain.value = volumeBase * gainValue;
-    }
-
-    const fileInput = document.getElementById('fileInput');
-    const playBtn = document.getElementById('playBtn');
-    let audioFile;
-    fileInput.addEventListener('change', e => {
-      if (e.target.files.length > 0) {
-        audioFile = e.target.files[0];
-        if (playBtn) playBtn.style.display = 'block';
-      }
-    });
-    playBtn.addEventListener('click', async () => {
-      if (!audioFile) return;
-      if (audioCtx) await audioCtx.close();
-      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-
-      analyser = audioCtx.createAnalyser();
-      analyser_for_image = audioCtx.createAnalyser();
-      analyserL = audioCtx.createAnalyser();
-      analyserR = audioCtx.createAnalyser();
-      channelSplitter = audioCtx.createChannelSplitter(2);
-
-      analyser.fftSize = 2048;
-      analyser_for_image.fftSize = 4096;
-      analyserL.fftSize = 16384;
-      analyserR.fftSize = 16384;
-
-      dataArray = new Uint8Array(analyser.fftSize);
-      dataArray_for_image = new Uint8Array(analyser_for_image.fftSize);
-      freqArrayL = new Uint8Array(analyserL.frequencyBinCount);
-      freqArrayR = new Uint8Array(analyserR.frequencyBinCount);
-
-      audio = new Audio();
-      audio.src = URL.createObjectURL(audioFile);
-      audio.crossOrigin = "anonymous";
-      audio.loop = false;
-
-      source = audioCtx.createMediaElementSource(audio);
-      volumeGain = audioCtx.createGain();
-      volumeGain.gain.value = volumeBase * gainValue;
-
-      // 創建10個等化器節點，並設定圖片中的參數
-      eqNodes = eqParams.map(param => {
-        const eq = audioCtx.createBiquadFilter();
-        eq.type = 'peaking';
-        eq.frequency.value = param.frequency;
-        eq.Q.value = 1.0; // Q值設為1.0以提供標準頻段寬度
-        eq.gain.value = param.gain;
-        return eq;
-      });
-
-      limiter = audioCtx.createDynamicsCompressor();
-      limiter.threshold.value = -5;
-      limiter.knee.value = 5;
-      limiter.ratio.value = 5;
-      limiter.attack.value = 0.003;
-      limiter.rele
+      channelSplitter.connect(analyserL, 0); // 左聲
