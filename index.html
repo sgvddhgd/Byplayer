@@ -32,103 +32,18 @@
   }
   #container {
     position: fixed;
+    bottom: 30px;
     left: 375px;
-    top: calc(100vh - 180px);
     width: 300px;
     height: 150px;
     transform: rotate(-45deg);
-    transform-origin: center center;
+    transform-origin: bottom right;
     clip-path: polygon(10% 0%, 90% 0%, 100% 50%, 90% 100%, 10% 100%, 0% 50%);
     background: transparent;
     z-index: 999;
+    position: relative;
     overflow: hidden;
   }
-  /* 編輯模式：解除裁切，顯示可拖曳的控制點 */
-  #container.edit-mode {
-    overflow: visible;
-    clip-path: none;
-    outline: 2px dashed lime;
-    outline-offset: 3px;
-    cursor: move;
-  }
-  .dm-handle {
-    position: absolute; display: none;
-    width: 14px; height: 14px; border-radius: 50%;
-    background: lime; border: 2px solid #000;
-    z-index: 1200; touch-action: none;
-  }
-  #container.edit-mode .dm-handle { display: block; }
-  #dmMove { left: 50%; top: 50%; transform: translate(-50%, -50%); width: 20px; height: 20px; background: deepskyblue; cursor: move; }
-  #dmResize { right: -9px; bottom: -9px; cursor: nwse-resize; }
-  #dmRotate { left: 50%; top: -30px; transform: translateX(-50%); background: orange; cursor: grab; }
-  /* 編輯模式：運動方向 / 震程長度 的視覺軸線（雙向箭頭，全長 = 2 × 震程） */
-  #dmAxis {
-    position: fixed; display: none; height: 2px;
-    background: orange; z-index: 1100; pointer-events: none;
-    transform-origin: center center;
-  }
-  #dmAxis.show { display: block; }
-  #dmAxis::before, #dmAxis::after {
-    content: ''; position: absolute; top: -6px;
-    width: 0; height: 0;
-    border-top: 7px solid transparent; border-bottom: 7px solid transparent;
-  }
-  #dmAxis::before { left: -2px; border-right: 12px solid orange; }
-  #dmAxis::after  { right: -2px; border-left: 12px solid orange; }
-  #editPanel {
-    position: fixed; top: 10px; left: 50%; transform: translateX(-50%);
-    display: none; flex-direction: column; gap: 5px;
-    width: min(360px, 92vw); max-height: 88vh; overflow-y: auto;
-    background: rgba(0,0,0,.88); border: 1px solid #666; border-radius: 8px;
-    padding: 10px 12px; font-size: 13px; z-index: 1500; user-select: none;
-  }
-  #editPanel.show { display: flex; }
-  #editPanel .row { display: flex; align-items: center; gap: 8px; }
-  #editPanel .row > label:not(.fileBtn) { color: #ccc; width: 84px; flex: none; text-align: right; }
-  #editPanel input[type=range] { flex: 1; min-width: 0; accent-color: lime; }
-  #editPanel input[type=number] {
-    width: 64px; flex: none; background: #222; color: #fff;
-    border: 1px solid #666; border-radius: 4px; padding: 2px 4px; font-size: 13px;
-  }
-  #photoPathLabel {
-    flex: 1; min-width: 0; word-break: break-all; color: #9fe6ff;
-  }
-  #editPanel select, #presetName {
-    flex: 1; min-width: 0; background: #222; color: #fff;
-    border: 1px solid #666; border-radius: 4px; padding: 3px 6px; font-size: 12px;
-  }
-  #editPanel .hint { color: #999; font-size: 11px; line-height: 1.4; }
-  #editPanel .title { color: lime; font-weight: bold; margin-right: auto; font-size: 14px; }
-  /* 保存按鈕沿用網頁既有按鈕造型，主色與播放鍵一致 */
-  #saveBtn {
-    background: lime; color: #000; font-weight: bold;
-    padding: 4px 12px; font-size: 13px;
-  }
-  #saveBtn:active { background: #9f0; }
-  #saveStatus { font-size: 11px; white-space: nowrap; }
-  #saveStatus.saved { color: lime; }
-  #saveStatus.dirty { color: orange; }
-  /* GitHub 雲端設定區塊 */
-  #cloudPanel {
-    display: none; flex-direction: column; gap: 5px;
-    border-top: 1px dashed #666; padding-top: 8px; margin-top: 4px;
-  }
-  #cloudPanel.show { display: flex; }
-  #cloudPanel .row > label { width: 84px; }
-  #cloudPanel input[type=text], #cloudPanel input[type=password] {
-    flex: 1; min-width: 0; background: #222; color: #fff;
-    border: 1px solid #666; border-radius: 4px; padding: 3px 6px; font-size: 12px;
-  }
-  #cloudBtn {
-    background: deepskyblue; color: #000; font-weight: bold;
-    padding: 4px 12px; font-size: 13px;
-  }
-  #cloudBtn:disabled { opacity: .5; cursor: wait; }
-  #cloudStatus { font-size: 11px; line-height: 1.4; color: #999; }
-  #cloudStatus.ok { color: lime; }
-  #cloudStatus.err { color: #ff6b6b; }
-  #cloudStatus.busy { color: deepskyblue; }
-
   #imageCanvas {
     position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: block;
     image-rendering: pixelated;
@@ -160,40 +75,22 @@
   #gainValueDisplay {
     min-width: 40px; text-align: center; font-weight: bold;
   }
-  button, .fileBtn {
+  button {
     background: #444; border: none; color: #eee;
     padding: 2px 6px; border-radius: 4px; cursor: pointer;
   }
-  .fileBtn { display: inline-flex; align-items: center; font-size: 13px; white-space: nowrap; }
-  .fileBtn:active, button:active { filter: brightness(1.3); }
-  /* 喇叭照片：非編輯模式固定，編輯模式可隨意拖動 */
-  #speakerPhoto {
-    position: fixed; display: none;
-    max-width: min(360px, 60vw); max-height: min(360px, 60vh);
-    z-index: 30; pointer-events: auto; touch-action: none; user-select: none;
-    -webkit-user-drag: none;
-  }
-  #speakerPhoto.edit-mode, #speakerPhoto.drag-mode {
-    cursor: move;
-    outline: 2px dashed orange; outline-offset: 3px;
-  }
-  /* 長按照片後出現的選項 */
-  #photoMenu {
-    position: fixed; display: none; flex-direction: column; gap: 4px;
-    background: rgba(0,0,0,.88); border: 1px solid #666; border-radius: 6px;
-    padding: 6px; z-index: 1600; user-select: none;
-  }
-  #photoMenu.show { display: flex; }
-  #photoMenu button {
-    font-size: 13px; padding: 5px 10px; text-align: left;
-    white-space: nowrap;
-  }
-  #photoMenu #photoMenuDrag { background: deepskyblue; color: #000; font-weight: bold; }
-  #photoMenu #photoMenuOk { background: lime; color: #000; font-weight: bold; }
-  #photoMenu #photoMenuDel { background: #a33; color: #fff; }
   #thanks {
     position: fixed; bottom: 36px; left: 10px;
     font-size: 14px; user-select: none; z-index: 1000;
+  }
+  #speakerCanvas {
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(360px, 72vw);
+    height: auto;
+    pointer-events: none; z-index: 20;
+    background: transparent;
   }
   #fileInput {
     position: fixed; top: 10px; right: 10px; z-index: 100;
@@ -233,7 +130,6 @@
       <label><input type="checkbox" id="limiterCheckbox" checked /> 限幅器ON</label>
     </div>
     <button id="gainToggleBtn">+</button>
-    <button id="editToggleBtn">✎ 編輯模式</button>
     <div id="gainPanel">
       <input type="range" id="gainSlider" min="1" max="100" step="1" value="1" />
       <span id="gainValueDisplay">1</span>
@@ -242,52 +138,13 @@
   <div id="thanks">感謝 <span style="color:deepskyblue">&#64;趔陽不會陽</span> 的BY player</div>
   <div id="container">
     <canvas id="imageCanvas" width="600" height="300"></canvas>
-    <div class="dm-handle" id="dmMove" title="拖動：位置"></div>
-    <div class="dm-handle" id="dmResize" title="拖動：長寬"></div>
-    <div class="dm-handle" id="dmRotate" title="拖動：運動方向"></div>
-  </div>
-  <div id="dmAxis"></div>
-  <img id="speakerPhoto" alt="喇叭照片" draggable="false" />
-  <div id="photoMenu">
-    <button id="photoMenuDrag">✥ 拖動照片</button>
-    <button id="photoMenuOk">✓ 確認位置</button>
-    <button id="photoMenuDel">✕ 刪除照片</button>
   </div>
   <canvas id="oscilloscope" width="200" height="200"></canvas>
   <canvas id="fullScreenParticleCanvas"></canvas>
+  <canvas id="speakerCanvas" width="480" height="480"></canvas>
   <input type="file" id="fileInput" accept=".mp3,.wav,.m4a" />
   <button id="playBtn">▶ 播放音訊</button>
   <div id="volumeMeterContainer"><div id="volumeMeterBar"></div></div>
-  <div id="editPanel">
-    <div class="row"><span class="title">喇叭震模 編輯模式</span><span class="hint">E 鍵切換</span></div>
-    <div class="row"><label>位置 X</label><input type="range" data-key="x" step="1"><input type="number" data-key="x" step="1"></div>
-    <div class="row"><label>位置 Y</label><input type="range" data-key="y" step="1"><input type="number" data-key="y" step="1"></div>
-    <div class="row"><label>運動方向 °</label><input type="range" data-key="angle" step="1"><input type="number" data-key="angle" step="1"></div>
-    <div class="row"><label>大小 %</label><input type="range" data-key="scale" step="1"><input type="number" data-key="scale" step="1"></div>
-    <div class="row"><label>寬</label><input type="range" data-key="w" step="1"><input type="number" data-key="w" step="1"></div>
-    <div class="row"><label>高</label><input type="range" data-key="h" step="1"><input type="number" data-key="h" step="1"></div>
-    <div class="row"><label>震程長度 px</label><input type="range" data-key="throw" step="1"><input type="number" data-key="throw" step="1"></div>
-    <div class="row"><label>喇叭照片</label><label class="fileBtn">＋ 添加照片<input type="file" id="photoInput" accept="image/*" hidden></label><button id="photoRemoveBtn">移除</button></div>
-    <div class="row"><label>預設喇叭圖</label><select id="defaultPhotoSelect"></select></div>
-    <div class="row"><label>照片檔案位置</label><span id="photoPathLabel" class="hint">未添加</span></div>
-    <div class="row"><label>位置預設</label><select id="presetSelect"><option value="">— 無預設 —</option></select></div>
-    <div class="row"><label>預設名稱</label><input type="text" id="presetName" placeholder="選填，留白自動編號"><button id="presetSaveBtn">＋ 存為預設</button><button id="presetDelBtn">刪除</button></div>
-    <div class="row"><button id="saveBtn">💾 保存設定</button><button id="dmResetBtn">重置版面</button><span id="saveStatus" class="saved">✓ 已保存</span></div>
-    <div class="hint">每個預設含一張喇叭照片與整組位置參數；選取後立即套用，按「上傳並部署」會一起寫入倉庫</div>
-    <div class="hint">拖動畫面／滑塊／數值皆可；照片可直接拖動位置，按「保存設定」一起寫入本機</div>
-    <div class="hint">運動方向 = 振膜推拉軸（橙色雙箭頭），只改運動、不改震模外觀；震程長度 = 最大往復位移；外觀角度固定 -45°</div>
-    <div class="row"><button id="cloudToggleBtn">☁ GitHub 雲端部署設定</button></div>
-    <div id="cloudPanel">
-      <div class="row"><label>Owner</label><input type="text" id="ghOwner" placeholder="你的 GitHub 帳號"></div>
-      <div class="row"><label>Repo</label><input type="text" id="ghRepo" placeholder="倉庫名稱"></div>
-      <div class="row"><label>Branch</label><input type="text" id="ghBranch" placeholder="main"></div>
-      <div class="row"><label>照片路徑</label><input type="text" id="ghPhotoPath" placeholder="assets/speaker-photo.jpg"></div>
-      <div class="row"><label>Token</label><input type="password" id="ghToken" placeholder="github_pat_…" autocomplete="off"></div>
-      <div class="row"><button id="cloudBtn">☁ 上傳並部署</button><button id="cloudLoadBtn">↻ 載入雲端設定</button></div>
-      <div id="cloudStatus">填入 Token 後上傳；頁面會自動讀取倉庫內的設定檔</div>
-      <div class="hint">Token 只存於當前頁面記憶體，不寫入本機存檔、不隨設定提交。請用細粒度令牌，只授權這一個倉庫的 Contents 讀寫。推送後約 1–2 分鐘生效。</div>
-    </div>
-  </div>
   <script>
   document.addEventListener('DOMContentLoaded', (event) => {
     const imageCanvas = document.getElementById('imageCanvas');
@@ -295,603 +152,6 @@
     const fullScreenParticleCanvas = document.getElementById('fullScreenParticleCanvas');
     const particleCtx = fullScreenParticleCanvas.getContext('2d');
     const background = document.getElementById('background'); // 取得新的背景容器
-
-    // ==== 喇叭震膜（震模）：可編輯設定 + 編輯模式 ====
-    const DM_KEY = 'diaphragmCfg_v1';
-    const DM_FACE = -45; // 震模外觀朝向（斜切窗口本身的角度），與運動方向無關
-    // angle = 運動方向（振膜推拉軸），只影響位移向量，不旋轉震模
-
-    // 喇叭照片的原位置：沿用最初的 300×240 置中，不隨照片尺寸漂移
-    function defaultPhotoPos() {
-      return {
-        x: Math.max(0, Math.round(window.innerWidth / 2 - 150)),
-        y: Math.max(0, Math.round(window.innerHeight / 2 - 120))
-      };
-    }
-    // 照片最大顯示尺寸（與 CSS 一致）
-    function photoBox() {
-      return { w: Math.min(360, window.innerWidth * 0.6), h: Math.min(360, window.innerHeight * 0.6) };
-    }
-    // 載入／套用設定時：位置跑出螢幕就回到原位置，避免照片消失在畫面外
-    function normalizePhotoPos(x, y) {
-      const b = photoBox(), home = defaultPhotoPos();
-      const ok = Number.isFinite(x) && Number.isFinite(y) &&
-        x >= -b.w * 0.75 && x <= window.innerWidth - b.w * 0.25 &&
-        y >= -b.h * 0.75 && y <= window.innerHeight - b.h * 0.25;
-      return ok ? { x: Math.round(x), y: Math.round(y) } : home;
-    }
-    // 拖動時只做軟限制：至少留一角可見，不再整張滑出螢幕
-    function clampPhotoVisible(x, y) {
-      const minX = -photoBox().w + 40, maxX = window.innerWidth - 40;
-      const minY = -photoBox().h + 40, maxY = window.innerHeight - 40;
-      return {
-        x: Math.min(Math.max(x, minX), Math.max(minX, maxX)),
-        y: Math.min(Math.max(y, minY), Math.max(minY, maxY))
-      };
-    }
-
-    // 倉庫裡既有的喇叭圖，每次打開網頁直接用，不必重新添加
-    const REPO_PHOTOS = [
-      'F.png', 'H.png', 'J.png', 'R.png', 'S.png', 'U.png',
-      'Ui.png', 'Y.png', 'Yu.png', '只.png', '要.png', '🏅.png'
-    ];
-    function defaultPhotoUrl() {
-      return './' + encodeURI(dm && dm.defaultPhoto ? dm.defaultPhoto : 'R.png');
-    }
-    function photoSrc() {
-      return dm.photoData || defaultPhotoUrl();
-    }
-
-    const homePos = defaultPhotoPos();
-    const dmDefaults = {
-      x: 375, y: Math.max(20, window.innerHeight - 180), angle: -45,
-      scale: 100, w: 300, h: 150, 'throw': 60,
-      photoData: '', defaultPhoto: 'R.png', photoX: homePos.x, photoY: homePos.y
-    };
-    // 每個參數的滑塊範圍（數值框不受此限，可手填超範圍值）
-    const dmRanges = {
-      x: [0, Math.max(1200, window.innerWidth * 2)],
-      y: [0, Math.max(900, window.innerHeight * 2)],
-      angle: [-180, 180], scale: [10, 400],
-      w: [40, 1200], h: [30, 800], 'throw': [0, 400]
-    };
-    let dm = { ...dmDefaults };
-    try { Object.assign(dm, JSON.parse(localStorage.getItem(DM_KEY) || '{}')); } catch (e) { }
-
-    // 喇叭照片位置還原：部署此版本後首次載入，強制回到原位置並修正本機存檔
-    const PHOTO_HOME_KEY = 'speakerPhotoHome_v2';
-    let photoHomeOnce = false;
-    try { photoHomeOnce = localStorage.getItem(PHOTO_HOME_KEY) !== '1'; } catch (e) { photoHomeOnce = true; }
-    if (photoHomeOnce) {
-      const home = defaultPhotoPos();
-      dm.photoX = home.x; dm.photoY = home.y;
-      try {
-        localStorage.setItem(PHOTO_HOME_KEY, '1');
-        localStorage.setItem(DM_KEY, JSON.stringify(dm));
-      } catch (e) { }
-    } else {
-      // 之後每次載入也檢查，跑出螢幕就自動回原位置
-      const p = normalizePhotoPos(dm.photoX, dm.photoY);
-      dm.photoX = p.x; dm.photoY = p.y;
-    }
-    const container = document.getElementById('container');
-    const editToggleBtn = document.getElementById('editToggleBtn');
-    const editPanel = document.getElementById('editPanel');
-    let editMode = false;
-    let dmPos = 0, dmVel = 0; // 振膜位置與速度（彈簧-阻尼）
-
-    // 保存按鈕：狀態直接顯示在面板 UI 上，不彈視窗
-    const saveStatus = document.getElementById('saveStatus');
-    let saveHintTimer = null;
-    function syncToggleLabel() {
-      if (!editMode) {
-        editToggleBtn.textContent = saveStatus.classList.contains('dirty') ? '✎ 編輯模式 ●' : '✎ 編輯模式';
-      }
-    }
-    function setSaveStatus(text, cls) {
-      saveStatus.textContent = text;
-      saveStatus.className = cls;
-      syncToggleLabel();
-    }
-    function markDirty() {
-      clearTimeout(saveHintTimer);
-      setSaveStatus('● 未保存', 'dirty');
-    }
-    function saveDm() {
-      try {
-        localStorage.setItem(DM_KEY, JSON.stringify(dm));
-        clearTimeout(saveHintTimer);
-        setSaveStatus('✓ 已保存到本機', 'saved');
-        saveHintTimer = setTimeout(() => {
-          if (saveStatus.classList.contains('saved')) setSaveStatus('✓ 已保存', 'saved');
-        }, 2000);
-        return true;
-      } catch (e) {
-        setSaveStatus(e && e.name === 'QuotaExceededError' ? '✗ 圖片過大，換張小圖' : '✗ 保存失敗', 'dirty');
-        return false;
-      }
-    }
-    document.getElementById('saveBtn').addEventListener('click', () => saveDm());
-
-    // ==== 喇叭照片：載入、拖動位置、移除 ====
-    const speakerPhoto = document.getElementById('speakerPhoto');
-    const photoInput = document.getElementById('photoInput');
-    function renderPhoto() {
-      const src = photoSrc();
-      if (speakerPhoto.dataset.src !== src) {
-        speakerPhoto.src = src;
-        speakerPhoto.dataset.src = src;
-      }
-      speakerPhoto.style.display = 'block';
-      const p = clampPhotoVisible(dm.photoX, dm.photoY);
-      dm.photoX = Math.round(p.x); dm.photoY = Math.round(p.y);
-      speakerPhoto.style.left = dm.photoX + 'px';
-      speakerPhoto.style.top = dm.photoY + 'px';
-
-      // 顯示照片檔案位置：預設喇叭圖／倉庫檔案／本機圖片
-      const label = document.getElementById('photoPathLabel');
-      if (label) {
-        if (!dm.photoData) label.textContent = './' + (dm.defaultPhoto || 'R.png') + '（預設喇叭圖）';
-        else if (dm.photoData.startsWith('data:')) label.textContent = '本機圖片（尚未上傳倉庫）';
-        else label.textContent = dm.photoData;
-      }
-      const sel = document.getElementById('defaultPhotoSelect');
-      if (sel && sel.value !== (dm.defaultPhoto || 'R.png')) sel.value = dm.defaultPhoto || 'R.png';
-    }
-    function loadPhoto(file) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        const raw = reader.result;
-        const img = new Image();
-        img.onload = () => {
-          const scale = Math.min(1, 900 / Math.max(img.width, img.height));
-          // 大圖先縮到 900px 並轉 JPEG，避免超出本機存檔容量；小圖保留原樣（含透明）
-          if (scale < 1 || raw.length > 400 * 1024) {
-            const c = document.createElement('canvas');
-            c.width = Math.max(1, Math.round(img.width * scale));
-            c.height = Math.max(1, Math.round(img.height * scale));
-            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-            dm.photoData = c.toDataURL('image/jpeg', 0.82);
-          } else {
-            dm.photoData = raw;
-          }
-          const home = defaultPhotoPos();
-          dm.photoX = home.x;
-          dm.photoY = home.y;
-          renderPhoto(); markDirty();
-        };
-        img.src = raw;
-      };
-      reader.readAsDataURL(file);
-    }
-    photoInput.addEventListener('change', e => {
-      if (e.target.files.length) loadPhoto(e.target.files[0]);
-      e.target.value = '';
-    });
-    const defaultPhotoSelect = document.getElementById('defaultPhotoSelect');
-    function renderDefaultPhotoOptions() {
-      const names = REPO_PHOTOS.slice();
-      const cur = dm.defaultPhoto || 'R.png';
-      if (!names.includes(cur)) names.push(cur);
-      defaultPhotoSelect.innerHTML = names
-        .map(n => `<option value="${String(n).replace(/"/g, '&quot;')}">${String(n).replace(/</g, '&lt;')}</option>`).join('');
-      defaultPhotoSelect.value = cur;
-    }
-    defaultPhotoSelect.addEventListener('change', () => {
-      dm.defaultPhoto = defaultPhotoSelect.value || 'R.png';
-      if (!dm.photoData) { const h = defaultPhotoPos(); dm.photoX = h.x; dm.photoY = h.y; }
-      renderPhoto(); markDirty();
-    });
-    renderDefaultPhotoOptions();
-    const photoMenu = document.getElementById('photoMenu');
-    const LONG_PRESS_MS = 500;
-    let photoDrag = null;
-    let photoDragMode = false;   // 由長按選項開啟的臨時拖動模式
-    let dragStartPos = null;     // 進入拖動時的位置，供取消還原
-    let dragStartDirty = false;
-    let longPressTimer = null;
-    let pressStart = null;
-
-    function hidePhotoMenu() { photoMenu.classList.remove('show'); }
-    function clearLongPress() { clearTimeout(longPressTimer); longPressTimer = null; pressStart = null; }
-    function showPhotoMenu(x, y) {
-      // 選單貼著長按點／照片下方，並限制在視窗內
-      photoMenu.style.left = Math.max(6, Math.min(x, window.innerWidth - 150)) + 'px';
-      photoMenu.style.top = Math.max(6, Math.min(y, window.innerHeight - 130)) + 'px';
-      photoMenu.classList.add('show');
-    }
-    function placePhotoMenu() {
-      const r = speakerPhoto.getBoundingClientRect();
-      showPhotoMenu(r.left + r.width / 2 - 70, r.bottom + 6);
-    }
-    function setPhotoDragMode(on) {
-      photoDragMode = on && !!photoSrc();
-      speakerPhoto.classList.toggle('drag-mode', photoDragMode);
-      if (photoDragMode) {
-        dragStartPos = { x: dm.photoX, y: dm.photoY };
-        dragStartDirty = saveStatus.classList.contains('dirty');
-        placePhotoMenu();   // 選單留在畫面上，等著點「確認位置」
-      } else {
-        hidePhotoMenu(); photoDrag = null;
-      }
-    }
-    function confirmPhotoDrag() {
-      if (!photoDragMode) return;
-      setPhotoDragMode(false);
-      saveDm();            // 確認即落定：寫入本機並顯示已保存
-    }
-    function cancelPhotoDrag() {
-      if (!photoDragMode) return;
-      if (dragStartPos) { dm.photoX = dragStartPos.x; dm.photoY = dragStartPos.y; renderPhoto(); }
-      setPhotoDragMode(false);
-      setSaveStatus(dragStartDirty ? '● 未保存' : '✓ 已保存', dragStartDirty ? 'dirty' : 'saved');
-    }
-    function removePhoto() {
-      dm.photoData = '';
-      const home = defaultPhotoPos();
-      dm.photoX = home.x; dm.photoY = home.y;
-      setPhotoDragMode(false);
-      photoDrag = null;
-      renderPhoto(); markDirty();   // 回到預設喇叭圖，不是空白
-    }
-    document.getElementById('photoRemoveBtn').addEventListener('click', removePhoto);
-    document.getElementById('photoMenuDrag').addEventListener('click', () => setPhotoDragMode(true));
-    document.getElementById('photoMenuOk').addEventListener('click', confirmPhotoDrag);
-    document.getElementById('photoMenuDel').addEventListener('click', removePhoto);
-
-    speakerPhoto.addEventListener('pointerdown', e => {
-      if (!editMode && !photoDragMode) {
-        // 非編輯模式：長按才彈選項
-        hidePhotoMenu();
-        pressStart = { x: e.clientX, y: e.clientY };
-        longPressTimer = setTimeout(() => {
-          longPressTimer = null;
-          if (pressStart) showPhotoMenu(pressStart.x, pressStart.y);
-        }, LONG_PRESS_MS);
-        e.preventDefault();
-        return;
-      }
-      if (document.activeElement && document.activeElement.tagName === 'INPUT') document.activeElement.blur();
-      hidePhotoMenu();
-      photoDrag = { sx: e.clientX, sy: e.clientY, x: dm.photoX, y: dm.photoY };
-      speakerPhoto.setPointerCapture(e.pointerId);
-      e.preventDefault();
-    });
-    speakerPhoto.addEventListener('pointermove', e => {
-      if (photoDrag) {
-        dm.photoX = Math.round(photoDrag.x + e.clientX - photoDrag.sx);
-        dm.photoY = Math.round(photoDrag.y + e.clientY - photoDrag.sy);
-        renderPhoto(); markDirty();
-      } else if (pressStart && (Math.abs(e.clientX - pressStart.x) > 10 || Math.abs(e.clientY - pressStart.y) > 10)) {
-        clearLongPress(); // 手指滑動視為一般瀏覽，不觸發長按
-      }
-    });
-    ['pointerup', 'pointercancel'].forEach(ev => speakerPhoto.addEventListener(ev, () => {
-      clearLongPress();
-      const wasDrag = !!photoDrag;
-      photoDrag = null;
-      if (wasDrag && photoDragMode) placePhotoMenu(); // 鬆手後選單回到照片旁，可點確認
-    }));
-    // 點選單／照片以外的地方：視為取消臨時拖動，位置還原
-    document.addEventListener('pointerdown', e => {
-      if (photoDrag) return;
-      if (!photoMenu.contains(e.target) && e.target !== speakerPhoto) {
-        if (photoDragMode) cancelPhotoDrag();
-        else hidePhotoMenu();
-      }
-    }, true);
-
-    // ==== GitHub 雲端部署：把照片與設定寫進倉庫，隨 Pages 永久保存 ====
-    const GH_KEY = 'ghRepoCfg_v1';
-    const CONFIG_PATH = 'speaker-config.json';
-    // 本頁部署於 https://sgvddhgd.github.io/Byplayer/（GitHub Pages 專案頁）
-    // owner = sgvddhgd（<owner>.github.io），repo = Byplayer（路徑第一段）
-    const gh = { owner: 'sgvddhgd', repo: 'Byplayer', branch: 'main', photoPath: 'assets/speaker-photo.jpg' };
-    let ghToken = ''; // 只放記憶體，絕不落地、絕不寫入設定檔
-    try { Object.assign(gh, JSON.parse(localStorage.getItem(GH_KEY) || '{}')); } catch (e) { }
-
-    // 已預填部署倉庫；若日後清空欄位或換站台，再從網址推斷兜底
-    function inferRepoFromLocation() {
-      const host = location.hostname;
-      const m = /^([^.]+)\.github\.io$/i.exec(host); // 個人／組織 Pages
-      if (!m) return null;
-      const seg = location.pathname.split('/').filter(Boolean)[0]; // 專案頁：/repo/
-      return { owner: m[1], repo: seg || `${m[1]}.github.io` }; // 使用者頁：owner.github.io
-    }
-    const inferred = inferRepoFromLocation();
-    if (inferred && !gh.owner && !gh.repo) {
-      gh.owner = inferred.owner;
-      gh.repo = inferred.repo;
-      try { localStorage.setItem(GH_KEY, JSON.stringify(gh)); } catch (e) { }
-    }
-    const cloudPanel = document.getElementById('cloudPanel');
-    const cloudStatus = document.getElementById('cloudStatus');
-    const cloudBtn = document.getElementById('cloudBtn');
-    function setCloudStatus(t, cls) { cloudStatus.textContent = t; cloudStatus.className = cls || ''; }
-    function saveGhCfg() { try { localStorage.setItem(GH_KEY, JSON.stringify(gh)); } catch (e) { } }
-    const ghInputs = { owner: 'ghOwner', repo: 'ghRepo', branch: 'ghBranch', photoPath: 'ghPhotoPath' };
-    Object.entries(ghInputs).forEach(([k, id]) => {
-      const el = document.getElementById(id);
-      el.value = gh[k] || '';
-      el.addEventListener('input', () => { gh[k] = el.value.trim(); saveGhCfg(); });
-    });
-    document.getElementById('ghToken').addEventListener('input', e => { ghToken = e.target.value.trim(); });
-    document.getElementById('cloudToggleBtn').addEventListener('click', () => cloudPanel.classList.toggle('show'));
-
-    function ghHeaders() {
-      return {
-        'Accept': 'application/vnd.github+json',
-        'Authorization': 'Bearer ' + ghToken,
-        'X-GitHub-Api-Version': '2022-11-28',
-        'Content-Type': 'application/json'
-      };
-    }
-    function b64FromText(t) {
-      let s = '';
-      for (const b of new TextEncoder().encode(t)) s += String.fromCharCode(b);
-      return btoa(s);
-    }
-    // 取現有檔案 sha（更新檔案時必填），不存在回傳 null
-    async function ghGetSha(path) {
-      const r = await fetch(
-        `https://api.github.com/repos/${gh.owner}/${gh.repo}/contents/${path}?ref=${encodeURIComponent(gh.branch)}&t=${Date.now()}`,
-        { headers: ghHeaders() }
-      );
-      if (r.status === 404) return null;
-      if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(`${r.status} ${j.message || r.statusText}`); }
-      return (await r.json()).sha;
-    }
-    async function ghPut(path, base64, message) {
-      const sha = await ghGetSha(path);
-      const body = { message, content: base64, branch: gh.branch };
-      if (sha) body.sha = sha;
-      const r = await fetch(`https://api.github.com/repos/${gh.owner}/${gh.repo}/contents/${path}`, {
-        method: 'PUT', headers: ghHeaders(), body: JSON.stringify(body)
-      });
-      if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(`${r.status} ${j.message || r.statusText}`); }
-      return r.json();
-    }
-    function photoExtFromData(d) {
-      const m = /^data:image\/([\w+-]+);/.exec(d || '');
-      return m ? (m[1] === 'jpeg' ? 'jpg' : m[1]) : 'jpg';
-    }
-    // 從 Pages 同源讀設定檔並套用；所有人開啟網址都看到同一份照片與位置
-    async function loadCloudConfig(silent) {
-      try {
-        const r = await fetch(`./${CONFIG_PATH}?t=${Date.now()}`, { cache: 'no-store' });
-        if (!r.ok) { if (!silent) setCloudStatus('雲端尚無設定檔，可先上傳一次', 'err'); return false; }
-        const c = await r.json();
-        ['x', 'y', 'angle', 'scale', 'w', 'h', 'throw', 'photoX', 'photoY'].forEach(k => {
-          if (photoHomeOnce && (k === 'photoX' || k === 'photoY')) return;
-          if (typeof c[k] === 'number') dm[k] = c[k];
-        });
-        if (typeof c.photoUrl === 'string') dm.photoData = c.photoUrl;
-        if (typeof c.defaultPhoto === 'string' && c.defaultPhoto) dm.defaultPhoto = c.defaultPhoto;
-        renderDefaultPhotoOptions();
-        // 雲端設定檔裡若是舊的壞位置，一律校正回原位置
-        if (!photoHomeOnce) {
-          const p = normalizePhotoPos(dm.photoX, dm.photoY);
-          dm.photoX = p.x; dm.photoY = p.y;
-        }
-        // 合併雲端預設，保留本機尚未上傳的項目
-        if (Array.isArray(c.presets)) {
-          const cloudList = c.presets.filter(p => p && p.id).map(p => ({ ...p }));
-          const localOnly = presets.filter(p => !cloudList.some(q => q.id === p.id));
-          presets = cloudList.concat(localOnly);
-          savePresets();
-          renderPresetSelect(typeof c.activePresetId === 'string' ? c.activePresetId : presetSelect.value);
-          setActivePreset(presetSelect.value);
-        }
-        dmPos = 0; dmVel = 0;
-        renderDmStatic();
-        if (!silent) setCloudStatus('✓ 已載入雲端設定', 'ok');
-        return true;
-      } catch (e) {
-        if (!silent) setCloudStatus('✗ 載入失敗：' + e.message, 'err');
-        return false;
-      }
-    }
-    document.getElementById('cloudLoadBtn').addEventListener('click', () => loadCloudConfig(false));
-
-    cloudBtn.addEventListener('click', async () => {
-      if (!gh.owner || !gh.repo || !ghToken) { setCloudStatus('✗ 請填 Owner / Repo / Token', 'err'); return; }
-      cloudBtn.disabled = true;
-      try {
-        let photoUrl = dm.photoData;
-        // ① 新加的本機照片（dataURL）才需要上傳；已是倉庫網址則跳過
-        if (dm.photoData && dm.photoData.startsWith('data:')) {
-          setCloudStatus('① 上傳喇叭照片…', 'busy');
-          const ext = photoExtFromData(dm.photoData);
-          const path = gh.photoPath.trim() || `assets/speaker-photo.${ext}`;
-          gh.photoPath = path;
-          document.getElementById('ghPhotoPath').value = path;
-          saveGhCfg();
-          await ghPut(path, dm.photoData.split(',')[1], 'Upload speaker photo via player UI');
-          photoUrl = './' + path;
-          dm.photoData = photoUrl;
-          renderPhoto();
-        }
-        // ①′ 各預設的本機照片也推到同一個倉庫，換成相對網址
-        let presetChanged = false;
-        for (let i = 0; i < presets.length; i++) {
-          const p = presets[i];
-          const np = normalizePhotoPos(p.photoX, p.photoY);
-          if (np.x !== p.photoX || np.y !== p.photoY) { p.photoX = np.x; p.photoY = np.y; presetChanged = true; }
-          if (p.photoData && p.photoData.startsWith('data:')) {
-            setCloudStatus(`① 上傳預設照片 ${i + 1}/${presets.length}…`, 'busy');
-            const ext = photoExtFromData(p.photoData);
-            const dir = (gh.photoPath || 'assets/speaker-photo.jpg').split('/').slice(0, -1).join('/') || 'assets';
-            const path = `${dir}/preset-${p.id}.${ext}`;
-            await ghPut(path, p.photoData.split(',')[1], `Upload preset photo: ${p.name}`);
-            p.photoData = './' + path;
-            presetChanged = true;
-          }
-        }
-        if (presetChanged) { savePresets(); renderPresetSelect(); }
-        // ② 版面參數 + 預設清單寫成設定檔，頁面下次載入自動套用
-        setCloudStatus('② 寫入設定檔…', 'busy');
-        const cfg = {
-          ...dm, photoData: '', photoUrl,
-          activePresetId: presetSelect.value,
-          presets: presets.map(p => ({ ...p, photoData: (p.photoData || '').startsWith('data:') ? '' : p.photoData }))
-        }; // 不把圖片本體塞進設定檔
-        await ghPut(CONFIG_PATH, b64FromText(JSON.stringify(cfg, null, 2)), 'Update speaker config via player UI');
-        saveDm();
-        setCloudStatus('✓ 已推送到 GitHub，Pages 約 1–2 分鐘後生效', 'ok');
-      } catch (e) {
-        setCloudStatus('✗ ' + e.message, 'err');
-      } finally {
-        cloudBtn.disabled = false;
-      }
-    });
-
-    // ==== 位置預設：一張喇叭照片 + 整組震模位置參數 ====
-    const PRESET_KEY = 'speakerPresets_v1';
-    const ACTIVE_KEY = 'speakerActivePreset_v1';
-    const DM_FIELDS = ['x', 'y', 'angle', 'scale', 'w', 'h', 'throw', 'photoData', 'photoX', 'photoY'];
-    let presets = [];
-    try { const v = JSON.parse(localStorage.getItem(PRESET_KEY) || '[]'); if (Array.isArray(v)) presets = v; } catch (e) { }
-    const presetSelect = document.getElementById('presetSelect');
-    const presetName = document.getElementById('presetName');
-    function savePresets() {
-      try { localStorage.setItem(PRESET_KEY, JSON.stringify(presets)); return true; }
-      catch (e) { setSaveStatus('✗ 預設過多，先上傳或刪除', 'dirty'); return false; }
-    }
-    function setActivePreset(id) {
-      try { localStorage.setItem(ACTIVE_KEY, id || ''); } catch (e) { }
-    }
-    function renderPresetSelect(keep) {
-      const cur = keep !== undefined ? keep : presetSelect.value;
-      presetSelect.innerHTML = '<option value="">— 無預設 —</option>' +
-        presets.map(p => `<option value="${p.id}">${String(p.name || '預設').replace(/</g, '&lt;')}</option>`).join('');
-      if (presets.some(p => p.id === cur)) presetSelect.value = cur;
-      else presetSelect.value = '';
-    }
-    function applyPreset(id) {
-      const p = presets.find(q => q.id === id);
-      if (!p) return;
-      DM_FIELDS.forEach(k => { if (p[k] !== undefined && p[k] !== null) dm[k] = p[k]; });
-      const np = normalizePhotoPos(dm.photoX, dm.photoY);
-      dm.photoX = np.x; dm.photoY = np.y;
-      dmPos = 0; dmVel = 0;
-      renderDmStatic(); setActivePreset(id); markDirty();
-    }
-    presetSelect.addEventListener('change', () => applyPreset(presetSelect.value));
-    document.getElementById('presetSaveBtn').addEventListener('click', () => {
-      const id = 'p' + Date.now().toString(36);
-      const p = { id, name: presetName.value.trim() || `預設 ${presets.length + 1}` };
-      DM_FIELDS.forEach(k => { p[k] = dm[k]; });
-      if (!p.photoData) p.photoData = './' + (dm.defaultPhoto || 'R.png');  // 正在用預設喇叭圖也記進預設
-      presets.push(p);
-      presetName.value = '';
-      savePresets(); renderPresetSelect(id); setActivePreset(id); markDirty();
-    });
-    document.getElementById('presetDelBtn').addEventListener('click', () => {
-      const id = presetSelect.value;
-      if (!id) return;
-      presets = presets.filter(p => p.id !== id);
-      savePresets(); renderPresetSelect(''); setActivePreset(''); markDirty();
-    });
-    let savedActive = '';
-    try { savedActive = localStorage.getItem(ACTIVE_KEY) || ''; } catch (e) { }
-    renderPresetSelect(savedActive);
-
-    const dmAxis = document.getElementById('dmAxis');
-    function renderDmAxis() {
-      const len = Math.max(20, dm.throw * 2); // 全衝程：-throw ~ +throw
-      const cx = dm.x + dm.w / 2, cy = dm.y + dm.h / 2; // scale 以中心為原點，不影響中心點
-      dmAxis.style.left = (cx - len / 2) + 'px';
-      dmAxis.style.top = (cy - 1) + 'px';
-      dmAxis.style.width = len + 'px';
-      dmAxis.style.transform = `rotate(${dm.angle}deg)`;
-    }
-    function renderDmStatic() {
-      container.style.left = dm.x + 'px';
-      container.style.top = dm.y + 'px';
-      container.style.width = dm.w + 'px';
-      container.style.height = dm.h + 'px';
-      container.style.transform = `rotate(${DM_FACE}deg) scale(${dm.scale / 100})`;
-      renderDmAxis();
-      renderPhoto();
-      // 滑塊與數值框雙向同步（不覆蓋正在輸入的那一格）
-      editPanel.querySelectorAll('input[data-key]').forEach(inp => {
-        if (document.activeElement !== inp) inp.value = dm[inp.dataset.key];
-      });
-    }
-    function applyDmRanges() {
-      editPanel.querySelectorAll('input[type=range][data-key]').forEach(r => {
-        const range = dmRanges[r.dataset.key];
-        if (range) { r.min = range[0]; r.max = range[1]; }
-      });
-    }
-    applyDmRanges();
-    function setEditMode(on) {
-      editMode = on;
-      container.classList.toggle('edit-mode', on);
-      editPanel.classList.toggle('show', on);
-      dmAxis.classList.toggle('show', on);
-      speakerPhoto.classList.toggle('edit-mode', on);
-      editToggleBtn.textContent = on ? '✓ 完成編輯' : '✎ 編輯模式';
-      if (on) { dmPos = 0; dmVel = 0; renderDmStatic(); }
-      syncToggleLabel();
-    }
-    editToggleBtn.addEventListener('click', () => setEditMode(!editMode));
-    window.addEventListener('keydown', e => {
-      if (e.key === 'e' || e.key === 'E') {
-        if (e.target.tagName === 'INPUT') return;
-        setEditMode(!editMode);
-      }
-    });
-    // 滑塊與數值框共用同一套寫入邏輯
-    editPanel.querySelectorAll('input[data-key]').forEach(inp => {
-      inp.addEventListener('input', () => {
-        const v = parseFloat(inp.value);
-        if (!isNaN(v)) dm[inp.dataset.key] = v;
-        renderDmStatic(); markDirty();
-      });
-    });
-    document.getElementById('dmResetBtn').addEventListener('click', () => {
-      const home = defaultPhotoPos();
-      dm = { ...dmDefaults, photoX: home.x, photoY: home.y }; dmPos = 0; dmVel = 0;
-      renderDmStatic(); markDirty();
-    });
-
-    // 編輯模式下的拖曳：主體=位置、右下=長寬、上方=方向
-    let drag = null;
-    container.addEventListener('pointerdown', e => {
-      if (!editMode) return;
-      if (document.activeElement && document.activeElement.tagName === 'INPUT') document.activeElement.blur();
-      const h = e.target.closest('.dm-handle');
-      const mode = h ? (h.id === 'dmResize' ? 'resize' : h.id === 'dmRotate' ? 'rotate' : 'move') : 'move';
-      drag = { mode, sx: e.clientX, sy: e.clientY, start: { ...dm } };
-      container.setPointerCapture(e.pointerId);
-      e.preventDefault();
-    });
-    container.addEventListener('pointermove', e => {
-      if (!drag || !editMode) return;
-      const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
-      if (drag.mode === 'move') {
-        dm.x = Math.round(drag.start.x + dx);
-        dm.y = Math.round(drag.start.y + dy);
-      } else if (drag.mode === 'resize') {
-        // 把螢幕位移反算到被 DM_FACE 旋轉過的震模本地座標
-        const a = -DM_FACE * Math.PI / 180;
-        const lx = dx * Math.cos(a) - dy * Math.sin(a);
-        const ly = dx * Math.sin(a) + dy * Math.cos(a);
-        dm.w = Math.max(40, Math.round(drag.start.w + lx));
-        dm.h = Math.max(30, Math.round(drag.start.h + ly));
-      } else {
-        // 以震模中心為基準算相對轉角，得到「運動方向」（不改外觀角度）
-        const cx = dm.x + dm.w / 2, cy = dm.y + dm.h / 2;
-        const a0 = Math.atan2(drag.sy - cy, drag.sx - cx);
-        const a1 = Math.atan2(e.clientY - cy, e.clientX - cx);
-        dm.angle = Math.round(drag.start.angle + (a1 - a0) * 180 / Math.PI);
-      }
-      renderDmStatic(); markDirty();
-    });
-    ['pointerup', 'pointercancel'].forEach(ev => container.addEventListener(ev, () => { drag = null; }));
-    renderDmStatic();
-    loadCloudConfig(true); // 靜默套用倉庫內的設定，讓 Pages 上所有人看到同一份
 
     fullScreenParticleCanvas.width = window.innerWidth;
     fullScreenParticleCanvas.height = window.innerHeight;
@@ -902,6 +162,7 @@
     let imageLoaded = false;
     let oswaldFontLoaded = false;
     // 真實喇叭錐盆：中心（音圈）位移最大，越靠懸邊越小，邊緣固定
+    let conePos = 0, coneVel = 0; // 音圈位置與速度（彈簧-阻尼）
     let analyser, analyser_for_image, analyserL, analyserR, channelSplitter, channelMerger;
     let dataArray, dataArray_for_image, freqArrayL, freqArrayR;
     let audioCtx, source, volumeGain, limiter;
@@ -909,6 +170,9 @@
     let limiterEnabled = true;
     let gainValue = 1;
     const volumeBase = 0.1;
+    const speakerCanvas = document.getElementById('speakerCanvas');
+    const speakerCtx = speakerCanvas.getContext('2d');
+    let speakerDisplacement = 0;
     
     const oscilloscopeCanvas = document.getElementById('oscilloscope');
     const oscilloscopeCtx = oscilloscopeCanvas.getContext('2d');
@@ -936,6 +200,98 @@
       const scale = Math.min(w / img.width, h / img.height);
       const iw = img.width * scale, ih = img.height * scale;
       ctx.drawImage(img, (w - iw) / 2, (h - ih) / 2, iw, ih);
+    }
+
+    function drawSpeaker() {
+      const { width, height } = speakerCanvas;
+      const center = width / 2;
+      const radius = width * 0.44;
+      speakerCtx.clearRect(0, 0, width, height);
+
+      let targetDisplacement = 0;
+      if (dataArray?.length) {
+        const sampleCount = Math.min(32, dataArray.length);
+        let weightedSample = 0;
+        let totalWeight = 0;
+        for (let i = 0; i < sampleCount; i++) {
+          const weight = (i + 1) / sampleCount;
+          weightedSample += ((dataArray[dataArray.length - sampleCount + i] - 128) / 128) * weight;
+          totalWeight += weight;
+        }
+        targetDisplacement = Math.max(-1, Math.min(1, weightedSample / totalWeight * 5));
+      }
+      speakerDisplacement += (targetDisplacement - speakerDisplacement) * 0.45;
+
+      speakerCtx.save();
+      speakerCtx.translate(center, center);
+
+      const frameGradient = speakerCtx.createRadialGradient(-radius * 0.3, -radius * 0.4, radius * 0.08, 0, 0, radius);
+      frameGradient.addColorStop(0, '#555b60');
+      frameGradient.addColorStop(0.7, '#171a1d');
+      frameGradient.addColorStop(0.9, '#777d80');
+      frameGradient.addColorStop(1, '#101214');
+      speakerCtx.fillStyle = frameGradient;
+      speakerCtx.beginPath();
+      speakerCtx.arc(0, 0, radius, 0, Math.PI * 2);
+      speakerCtx.fill();
+
+      const surroundGradient = speakerCtx.createRadialGradient(0, 0, radius * 0.69, 0, 0, radius * 0.88);
+      surroundGradient.addColorStop(0, '#08090a');
+      surroundGradient.addColorStop(0.35, '#3e4346');
+      surroundGradient.addColorStop(0.65, '#111315');
+      surroundGradient.addColorStop(1, '#050606');
+      speakerCtx.fillStyle = surroundGradient;
+      speakerCtx.beginPath();
+      speakerCtx.arc(0, 0, radius * 0.88, 0, Math.PI * 2);
+      speakerCtx.fill();
+
+      for (let i = 0; i < 8; i++) {
+        const angle = i * Math.PI / 4;
+        const screwX = Math.cos(angle) * radius * 0.94;
+        const screwY = Math.sin(angle) * radius * 0.94;
+        speakerCtx.fillStyle = '#090a0b';
+        speakerCtx.beginPath();
+        speakerCtx.arc(screwX, screwY, radius * 0.027, 0, Math.PI * 2);
+        speakerCtx.fill();
+        speakerCtx.strokeStyle = '#8b9092';
+        speakerCtx.lineWidth = radius * 0.009;
+        speakerCtx.beginPath();
+        speakerCtx.moveTo(screwX - radius * 0.012, screwY);
+        speakerCtx.lineTo(screwX + radius * 0.012, screwY);
+        speakerCtx.stroke();
+      }
+
+      const coneScale = 1 + speakerDisplacement * 0.045;
+      const coneY = -speakerDisplacement * radius * 0.045;
+      speakerCtx.save();
+      speakerCtx.translate(0, coneY);
+      speakerCtx.scale(coneScale, coneScale);
+
+      const coneRadius = radius * 0.68;
+      const coneGradient = speakerCtx.createRadialGradient(-coneRadius * 0.28, -coneRadius * 0.38, coneRadius * 0.04, 0, 0, coneRadius);
+      coneGradient.addColorStop(0, '#777d80');
+      coneGradient.addColorStop(0.28, '#383d40');
+      coneGradient.addColorStop(0.78, '#111416');
+      coneGradient.addColorStop(1, '#050607');
+      speakerCtx.fillStyle = coneGradient;
+      speakerCtx.beginPath();
+      speakerCtx.arc(0, 0, coneRadius, 0, Math.PI * 2);
+      speakerCtx.fill();
+      speakerCtx.strokeStyle = '#9ba0a2';
+      speakerCtx.lineWidth = radius * 0.012;
+      speakerCtx.stroke();
+
+      const capRadius = radius * 0.19;
+      const capGradient = speakerCtx.createRadialGradient(-capRadius * 0.3, -capRadius * 0.4, capRadius * 0.04, 0, 0, capRadius);
+      capGradient.addColorStop(0, '#9ba0a2');
+      capGradient.addColorStop(0.35, '#454a4d');
+      capGradient.addColorStop(1, '#090a0b');
+      speakerCtx.fillStyle = capGradient;
+      speakerCtx.beginPath();
+      speakerCtx.arc(0, 0, capRadius, 0, Math.PI * 2);
+      speakerCtx.fill();
+      speakerCtx.restore();
+      speakerCtx.restore();
     }
 
     class Particle {
@@ -970,6 +326,7 @@
       if (!imageLoaded) { imageCtx.clearRect(0, 0, width, height); return; }
 
       if (analyser) analyser.getByteTimeDomainData(dataArray);
+      drawSpeaker();
 
       if (!analyserL || !analyserR) {
         imageCtx.clearRect(0, 0, width, height);
@@ -980,11 +337,6 @@
       analyser_for_image.getByteTimeDomainData(dataArray_for_image);
       analyserL.getByteFrequencyData(freqArrayL);
       analyserR.getByteFrequencyData(freqArrayR);
-      // 音圈驅動功率（低頻能量）：重低音時錐盆形變與受光更強
-      let bass = 0;
-      const bassBins = Math.min(8, freqArrayL.length);
-      for (let i = 0; i < bassBins; i++) bass += (freqArrayL[i] + freqArrayR[i]) / 2;
-      bass /= bassBins * 255;
 
       // 繪製圓形示波器
       oscilloscopeCtx.clearRect(0, 0, oscilloscopeWidth, oscilloscopeHeight);
@@ -1012,18 +364,27 @@
       oscilloscopeCtx.closePath();
       oscilloscopeCtx.stroke();
       
-      // ① 音圈衝程：100Hz 低通後的時域波形 → 彈簧-阻尼往復（真實錐盆有慣性）
+      // 真實喇叭錐盆：低頻頻譜能量驅動音圈，100Hz 低通時域波形做往復
+      // ① 低頻功率（頻譜最低幾個 bin）：重低音時錐盆形變與受光更強
+      let bass = 0;
+      const bassBins = Math.min(8, freqArrayL.length);
+      for (let i = 0; i < bassBins; i++) bass += (freqArrayL[i] + freqArrayR[i]) / 2;
+      bass /= bassBins * 255;
+
+      // ② 音圈衝程：彈簧跟隨波形、阻尼消除亂抖
       const n = Math.min(64, dataArray.length);
       let sampleSum = 0;
       for (let i = 0; i < n; i++) {
         sampleSum += (dataArray[dataArray.length - n + i] - 128) / 128;
       }
-      const targetDisp = (sampleSum / n) * dm.throw;   // 震程長度由編輯模式設定
-      dmVel += (targetDisp - dmPos) * 0.28;            // 彈簧：跟隨波形
-      dmVel *= 0.72;                                   // 阻尼：不亂抖
-      dmPos += dmVel;
+      const maxStroke = 60 * (1 + bass * 0.8);        // 震程隨低頻功率放大
+      const target = (sampleSum / n) * maxStroke;
+      coneVel += (target - conePos) * 0.28;
+      coneVel *= 0.72;
+      conePos += coneVel;
+      const stroke = conePos / Math.max(1, maxStroke); // -1 ~ +1 正規化衝程
 
-      // ② 錐盆活塞運動：沿「運動方向」軸推拉，半徑衰減讓懸邊保持固定
+      // ③ 錐盆活塞運動：半徑衰減讓懸邊固定，不再是逐列撕裂
       const offCanvas = document.createElement('canvas');
       offCanvas.width = width; offCanvas.height = height;
       const offCtx = offCanvas.getContext('2d');
@@ -1034,18 +395,17 @@
 
       const cx = width / 2, cy = height / 2;
       const rx = width / 2, ry = height / 2;
-      const rad = dm.angle * Math.PI / 180;
+      const rad = -45 * Math.PI / 180;                // 與震模外觀角度一致
       const ax = Math.cos(rad), ay = Math.sin(rad);
-      const stroke = dmPos / Math.max(1, dm.throw);    // -1 ~ +1 正規化衝程
-      const invPersp = 1 / (1 + stroke * 0.08);        // 前推略放大、後退略縮小（透視）
-      const light = stroke * 22 * (1 + bass * 0.6);    // 錐盆凸凹的受光明暗，隨低頻功率增強
+      const invPersp = 1 / (1 + stroke * 0.08);       // 前推略放大、後退略縮小
+      const light = stroke * 22 * (1 + bass * 0.6);   // 錐盆凸凹的受光明暗
 
       for (let y = 0; y < height; y++) {
         for (let x = 0; x < width; x++) {
           const r = Math.min(1, Math.hypot((x - cx) / rx, (y - cy) / ry));
           // 餘弦錐形權重：中心 1（音圈），邊緣 0（懸邊固定）
           const w = Math.pow(Math.cos(r * Math.PI / 2), 1.5);
-          const d = dmPos * w;
+          const d = conePos * w;
           let sx = cx + (x - cx) * invPersp - ax * d;
           let sy = cy + (y - cy) * invPersp - ay * d;
           sx = Math.max(0, Math.min(width - 1, sx));
@@ -1060,7 +420,7 @@
         }
       }
 
-      // 無拖影、無逐列撕裂：錐盆是連續面，一幀一張
+      // 錐盆是連續面：一幀一張，無逐列撕裂、無拖影
       imageCtx.clearRect(0, 0, width, height);
       imageCtx.putImageData(dstData, 0, 0);
 
@@ -1092,16 +452,17 @@
         }
       }
       
-      // ③ 外框只做前後呼吸縮放；錐盆邊緣被懸邊固定，不再整塊平移
-      const dispX = Math.cos(rad) * dmPos;
-      const dispY = Math.sin(rad) * dmPos;
-      const strokeScale = 1 + stroke * 0.04;
-
-      if (!editMode) {
-        container.style.transform = `rotate(${DM_FACE}deg) scale(${dm.scale / 100 * strokeScale})`;
-        // 背景跟著同一個衝程做確定性位移，不再是隨機抖動
-        background.style.transform = `translate(${dispX * 0.35}px, ${dispY * 0.35}px) scale(${1 + rms * 0.25})`;
+      const minRmsThreshold = 0.05;
+      let shakeMagnitude = 0;
+      if (rms > minRmsThreshold) {
+        shakeMagnitude = (rms - minRmsThreshold) * 50;
       }
+
+      let shakeX = (Math.random() - 0.5) * shakeMagnitude;
+      let shakeY = (Math.random() - 0.5) * shakeMagnitude;
+      let scaleMagnitude = 1 + rms * 0.25;
+      // 將效果應用到 #background 容器
+      background.style.transform = `translate(${shakeX}px, ${shakeY}px) scale(${scaleMagnitude})`;
 
       let overlayOpacity = Math.min(1, rms * 1);
       // 將 overlay 效果應用到 #background 的 ::after 偽元素
@@ -1112,10 +473,6 @@
     window.addEventListener('resize', () => {
       fullScreenParticleCanvas.width = window.innerWidth;
       fullScreenParticleCanvas.height = window.innerHeight;
-      dmRanges.x[1] = Math.max(1200, window.innerWidth * 2);
-      dmRanges.y[1] = Math.max(900, window.innerHeight * 2);
-      applyDmRanges();
-      if (editMode) renderDmStatic();
     });
 
     document.documentElement.style.setProperty('--overlay-opacity', 0);
@@ -1182,4 +539,77 @@
       currentNode.connect(channelMerger, 0, 1);
       
       channelMerger.connect(channelSplitter);
-      channelSplitter.connect(analyserL, 0); // 左聲
+      channelSplitter.connect(analyserL, 0); // 左聲道
+      channelSplitter.connect(analyserR, 1); // 右聲道
+
+      if (volumeGain) volumeGain.gain.value = volumeBase * gainValue;
+    }
+
+    const fileInput = document.getElementById('fileInput');
+    const playBtn = document.getElementById('playBtn');
+    let audioFile;
+    fileInput.addEventListener('change', e => {
+      if (e.target.files.length > 0) {
+        audioFile = e.target.files[0];
+        if (playBtn) playBtn.style.display = 'block';
+      }
+    });
+    playBtn.addEventListener('click', async () => {
+      if (!audioFile) return;
+      if (audioCtx) await audioCtx.close();
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+      analyser = audioCtx.createAnalyser();
+      analyser_for_image = audioCtx.createAnalyser();
+      analyserL = audioCtx.createAnalyser();
+      analyserR = audioCtx.createAnalyser();
+      channelSplitter = audioCtx.createChannelSplitter(2);
+
+      analyser.fftSize = 2048;
+      analyser_for_image.fftSize = 4096;
+      analyserL.fftSize = 16384;
+      analyserR.fftSize = 16384;
+
+      dataArray = new Uint8Array(analyser.fftSize);
+      dataArray_for_image = new Uint8Array(analyser_for_image.fftSize);
+      freqArrayL = new Uint8Array(analyserL.frequencyBinCount);
+      freqArrayR = new Uint8Array(analyserR.frequencyBinCount);
+
+      audio = new Audio();
+      audio.src = URL.createObjectURL(audioFile);
+      audio.crossOrigin = "anonymous";
+      audio.loop = false;
+
+      source = audioCtx.createMediaElementSource(audio);
+      volumeGain = audioCtx.createGain();
+      volumeGain.gain.value = volumeBase * gainValue;
+
+      // 創建10個等化器節點，並設定圖片中的參數
+      eqNodes = eqParams.map(param => {
+        const eq = audioCtx.createBiquadFilter();
+        eq.type = 'peaking';
+        eq.frequency.value = param.frequency;
+        eq.Q.value = 1.0; // Q值設為1.0以提供標準頻段寬度
+        eq.gain.value = param.gain;
+        return eq;
+      });
+
+      limiter = audioCtx.createDynamicsCompressor();
+      limiter.threshold.value = -5;
+      limiter.knee.value = 5;
+      limiter.ratio.value = 5;
+      limiter.attack.value = 0.003;
+      limiter.release.value = 0.2;
+
+      lowpassFilter = audioCtx.createBiquadFilter();
+      lowpassFilter.type = 'lowpass';
+      lowpassFilter.frequency.value = 100;
+
+      connectAudioNodes();
+      await audio.play();
+      if (playBtn) playBtn.style.display = 'none';
+    });
+  });
+  </script>
+</body>
+</html>
